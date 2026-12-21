@@ -2,6 +2,8 @@
 // To change any word, change it here. Missing words fall back to English.
 window.I18N = {
   en: {
+    netProfit: 'Profit', 
+    month: 'Month', year: 'Year', dateRange: 'Date to date', prevYear: 'Previous year', nextYear: 'Next year', fromDate: 'From', toDate: 'To', show: 'Show', badRange: 'Pick both dates, From before To', fullReport: 'Full report (every entry)', shortReport: 'Short report', printPdf: 'Print / PDF', allEntriesOf: 'All entries', preparing: 'Preparing file…', details: 'Details', enteredBy: 'Entered by', r_byMonth: 'Month by month', 
     newClient: 'New client account', newClientLink: 'New client? Create account', haveAccount: 'Already have an account? Log in', createAccount: 'Create account', businessName: 'Business name', signupCode: 'Sign-up code', signupHelp: 'Each business gets its own separate data. Ask for the sign-up code.', e_code: 'Wrong or used-up sign-up code', e_business: 'Write the business name', e_username_taken: 'This username is taken. Try another.', e_username_short: 'Username: at least 3 letters (a-z, 0-9)', e_password_short: 'Password: at least 6 characters', e_net: 'No internet or server problem. Try again.', 
     tReport: 'Report', bothTotal: 'Both (total)', reportTitle: 'Report', r_summary: 'Summary', r_byDesign: 'Design wise', r_byKarigar: 'Karigar wise', r_byCat: 'Expenses by type', r_fabric: 'Fabric in (by colour)', r_orders: 'Order pcs', r_cut: 'Cut pcs', r_issued: 'Given to karigar', r_made: 'Made pcs', r_sent: 'Sent pcs', r_salPaid: 'Pay given', 
     months: 'January,February,March,April,May,June,July,August,September,October,November,December',
@@ -47,6 +49,8 @@ window.I18N = {
     exportHelp: 'Downloads a file that opens in Excel.', which: 'Which entries', allMonths: 'All months (not just this one)', downloadExcel: 'Download'
   },
   hi: {
+    netProfit: 'मुनाफ़ा', 
+    month: 'महीना', year: 'साल', dateRange: 'तारीख से तारीख', prevYear: 'पिछला साल', nextYear: 'अगला साल', fromDate: 'से', toDate: 'तक', show: 'दिखाएं', badRange: 'दोनों तारीख चुनें, "से" पहले हो', fullReport: 'पूरा रिपोर्ट (हर एंट्री)', shortReport: 'छोटा रिपोर्ट', printPdf: 'प्रिंट / PDF', allEntriesOf: 'सारी एंट्री', preparing: 'फ़ाइल बन रही है…', details: 'विवरण', enteredBy: 'किसने डाली', r_byMonth: 'महीने के हिसाब से', 
     newClient: 'नया क्लाइंट अकाउंट', newClientLink: 'नए क्लाइंट हैं? अकाउंट बनाएं', haveAccount: 'अकाउंट है? लॉगिन करें', createAccount: 'अकाउंट बनाएं', businessName: 'बिज़नेस का नाम', signupCode: 'साइन-अप कोड', signupHelp: 'हर बिज़नेस का डेटा बिल्कुल अलग रहेगा। साइन-अप कोड मांग लें।', e_code: 'साइन-अप कोड गलत है या खत्म हो गया', e_business: 'बिज़नेस का नाम लिखें', e_username_taken: 'यह यूज़रनेम पहले से है। दूसरा रखें।', e_username_short: 'यूज़रनेम कम से कम 3 अक्षर (a-z, 0-9)', e_password_short: 'पासवर्ड कम से कम 6 अक्षर', e_net: 'इंटरनेट या सर्वर की दिक्कत। दोबारा कोशिश करें।', 
     tReport: 'रिपोर्ट', bothTotal: 'दोनों (कुल)', reportTitle: 'रिपोर्ट', r_summary: 'सारांश', r_byDesign: 'डिज़ाइन के हिसाब से', r_byKarigar: 'कारीगर के हिसाब से', r_byCat: 'खर्चा प्रकार के हिसाब से', r_fabric: 'कपड़ा आया (कलर के हिसाब से)', r_orders: 'ऑर्डर पीस', r_cut: 'कटिंग पीस', r_issued: 'कारीगर को दिए', r_made: 'बने पीस', r_sent: 'भेजे पीस', r_salPaid: 'दी गई पगार', 
     months: 'जनवरी,फ़रवरी,मार्च,अप्रैल,मई,जून,जुलाई,अगस्त,सितंबर,अक्टूबर,नवंबर,दिसंबर',
@@ -92,6 +96,8 @@ window.I18N = {
     exportHelp: 'Excel में खुलने वाली फ़ाइल डाउनलोड होगी।', which: 'कौन सी एंट्री', allMonths: 'सारे महीने (सिर्फ यह नहीं)', downloadExcel: 'डाउनलोड'
   },
   gu: {
+    netProfit: 'નફો', 
+    month: 'મહિનો', year: 'વર્ષ', dateRange: 'તારીખથી તારીખ', prevYear: 'પાછલું વર્ષ', nextYear: 'આગલું વર્ષ', fromDate: 'થી', toDate: 'સુધી', show: 'બતાવો', badRange: 'બંને તારીખ પસંદ કરો, "થી" પહેલાં હોય', fullReport: 'પૂરો રિપોર્ટ (દરેક એન્ટ્રી)', shortReport: 'ટૂંકો રિપોર્ટ', printPdf: 'પ્રિન્ટ / PDF', allEntriesOf: 'બધી એન્ટ્રી', preparing: 'ફાઇલ બને છે…', details: 'વિગત', enteredBy: 'કોણે નાખી', r_byMonth: 'મહિના પ્રમાણે', 
     newClient: 'નવું ક્લાયન્ટ એકાઉન્ટ', newClientLink: 'નવા ક્લાયન્ટ છો? એકાઉન્ટ બનાવો', haveAccount: 'એકાઉન્ટ છે? લૉગિન કરો', createAccount: 'એકાઉન્ટ બનાવો', businessName: 'બિઝનેસનું નામ', signupCode: 'સાઇન-અપ કોડ', signupHelp: 'દરેક બિઝનેસનો ડેટા બિલકુલ અલગ રહેશે. સાઇન-અપ કોડ માંગી લો.', e_code: 'સાઇન-અપ કોડ ખોટો છે અથવા પૂરો થઈ ગયો', e_business: 'બિઝનેસનું નામ લખો', e_username_taken: 'આ યુઝરનેમ પહેલેથી છે. બીજું રાખો.', e_username_short: 'યુઝરનેમ ઓછામાં ઓછા 3 અક્ષર (a-z, 0-9)', e_password_short: 'પાસવર્ડ ઓછામાં ઓછા 6 અક્ષર', e_net: 'ઇન્ટરનેટ અથવા સર્વરની તકલીફ. ફરી પ્રયાસ કરો.', 
     tReport: 'રિપોર્ટ', bothTotal: 'બંને (કુલ)', reportTitle: 'રિપોર્ટ', r_summary: 'સારાંશ', r_byDesign: 'ડિઝાઇન પ્રમાણે', r_byKarigar: 'કારીગર પ્રમાણે', r_byCat: 'ખર્ચાના પ્રકાર પ્રમાણે', r_fabric: 'કાપડ આવ્યું (કલર પ્રમાણે)', r_orders: 'ઓર્ડર પીસ', r_cut: 'કટિંગ પીસ', r_issued: 'કારીગરને આપ્યા', r_made: 'બનેલા પીસ', r_sent: 'મોકલેલા પીસ', r_salPaid: 'આપેલો પગાર', 
     months: 'જાન્યુઆરી,ફેબ્રુઆરી,માર્ચ,એપ્રિલ,મે,જૂન,જુલાઈ,ઓગસ્ટ,સપ્ટેમ્બર,ઓક્ટોબર,નવેમ્બર,ડિસેમ્બર',

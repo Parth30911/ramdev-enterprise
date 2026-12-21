@@ -158,7 +158,7 @@
   function go(tab, sub) { S.tab = tab; S.sub = sub || null; render(); window.scrollTo(0, 0); }
 
   function header() {
-    const showMonth = ['home', 'orders', 'karigar', 'kharcha', 'report', 'mine', 'all'].includes(S.tab);
+    const showMonth = ['home', 'orders', 'karigar', 'kharcha', 'mine', 'all'].includes(S.tab) || (S.tab === 'report' && S.rp.mode === 'month');
     const showKhata = isOwner() && ['home', 'orders', 'karigar', 'kharcha', 'report', 'all'].includes(S.tab);
     return h('header', { class: 'top' },
       h('div', { class: 'row' },
@@ -359,75 +359,162 @@
   }
 
   // ---------- REPORT ----------
-  async function screenReport() {
-    const [a, b] = monthRange(S.month);
-    const F = (tbl, cols) => q(khataFilter(sb.from(tbl).select(cols).gte('date', a).lt('date', b)).limit(50000));
-    const [recv, issue, cut, disp, pays, kh, exps, fab, ords, sal] = await Promise.all([
-      F('work_receive', 'khata_id,karigar_id,design_id,pcs,rate'), F('work_issue', 'khata_id,pcs'), F('cutting', 'khata_id,design_id,pcs'),
-      F('dispatch', 'khata_id,design_id,pcs,rate'), F('payments_in', 'khata_id,amount'), F('kharchi', 'khata_id,karigar_id,amount'),
-      F('expenses', 'khata_id,category_id,amount'), F('fabric_in', 'khata_id,color,taka,meter'), F('orders', 'khata_id,design_id,qty'),
-      q(sb.from('salary_paid').select('karigar_id,amount').eq('month', S.month))
-    ]);
+  // Period: one month, one year, or any date range.
+  S.rp = { mode: 'month', year: Number(today().slice(0, 4)), from: today().slice(0, 8) + '01', to: today(), full: false };
+  const addDay = (d) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+  function period() {
+    if (S.rp.mode === 'year') return [S.rp.year + '-01-01', (S.rp.year + 1) + '-01-01', t('year') + ' ' + S.rp.year];
+    if (S.rp.mode === 'range') return [S.rp.from, addDay(S.rp.to), S.rp.from + ' → ' + S.rp.to];
+    const [a, b] = monthRange(S.month); return [a, b, monthLabel(S.month)];
+  }
+  const ENTRY_TABLES = ['orders', 'fabric_in', 'cutting', 'work_issue', 'work_receive', 'dispatch', 'payments_in', 'kharchi', 'salary_paid', 'expenses'];
+
+  async function loadReport(a, b) {
+    const F = (tbl) => q(khataFilter(sb.from(tbl).select('*').gte('date', a).lt('date', b)).order('date').limit(100000));
+    const lists = await Promise.all(ENTRY_TABLES.filter((x) => x !== 'salary_paid').map(F));
+    const D = {}; ENTRY_TABLES.filter((x) => x !== 'salary_paid').forEach((tb, i) => { D[tb] = lists[i]; });
+    // pay given is booked against a month
+    D.salary_paid = await q(sb.from('salary_paid').select('*').gte('month', a.slice(0, 7)).lt('month', b.slice(0, 7) === a.slice(0, 7) ? a.slice(0, 7) + 'z' : (b.slice(8) === '01' ? b.slice(0, 7) : b.slice(0, 7) + 'z')).order('date').limit(100000));
+    const karInKhata = (kid) => S.khata === 'all' || String((byId(S.m.karigars, kid) || {}).khata_id) === S.khata;
+    D.salary_paid = D.salary_paid.filter((r) => karInKhata(r.karigar_id));
+    return D;
+  }
+
+  // Tables hold raw numbers; fmt says how each column is shown ('t' text, 'c' count, 'm' money, 'n' number)
+  function buildSections(D) {
     const sum = (arr, f) => arr.reduce((x, r) => x + num(f(r)), 0);
-    const kars = S.m.karigars;
-    const salOf = (kid) => sum(sal.filter((r) => String(r.karigar_id) === String(kid)), (r) => r.amount);
+    const val = (r) => r.pcs * r.rate;
     function totals(kid) {
       const in_ = (r) => kid == null || String(r.khata_id) === String(kid);
-      const R = recv.filter(in_), D = disp.filter(in_), E = exps.filter(in_);
-      const income = sum(D, (r) => r.pcs * r.rate), pay = sum(R, (r) => r.pcs * r.rate), ex = sum(E, (r) => r.amount);
-      const salPaid = sum(kars.filter((k) => kid == null || String(k.khata_id) === String(kid)), (k) => salOf(k.id));
+      const R = D.work_receive.filter(in_), X = D.dispatch.filter(in_), E = D.expenses.filter(in_);
+      const income = sum(X, val), pay = sum(R, val), ex = sum(E, (r) => r.amount);
+      const sal = D.salary_paid.filter((r) => kid == null || String((byId(S.m.karigars, r.karigar_id) || {}).khata_id) === String(kid));
       return [
-        ['r_orders', count(sum(ords.filter(in_), (r) => r.qty))], ['r_cut', count(sum(cut.filter(in_), (r) => r.pcs))],
-        ['r_issued', count(sum(issue.filter(in_), (r) => r.pcs))], ['r_made', count(sum(R, (r) => r.pcs))],
-        ['r_sent', count(sum(D, (r) => r.pcs))], ['income', money(income)], ['karigarPay', money(pay)],
-        ['otherExp', money(ex)], ['profit', money(income - pay - ex)], ['kharchiGiven', money(sum(kh.filter(in_), (r) => r.amount))],
-        ['r_salPaid', money(salPaid)], ['received', money(sum(pays.filter(in_), (r) => r.amount))],
-        ['taka', sum(fab.filter(in_), (r) => r.taka).toLocaleString('en-IN')], ['meter', sum(fab.filter(in_), (r) => r.meter).toLocaleString('en-IN')]
+        ['r_orders', sum(D.orders.filter(in_), (r) => r.qty), 'c'], ['r_cut', sum(D.cutting.filter(in_), (r) => r.pcs), 'c'],
+        ['r_issued', sum(D.work_issue.filter(in_), (r) => r.pcs), 'c'], ['r_made', sum(R, (r) => r.pcs), 'c'],
+        ['r_sent', sum(X, (r) => r.pcs), 'c'], ['income', income, 'm'], ['karigarPay', pay, 'm'],
+        ['otherExp', ex, 'm'], ['netProfit', income - pay - ex, 'm'], ['kharchiGiven', sum(D.kharchi.filter(in_), (r) => r.amount), 'm'],
+        ['r_salPaid', sum(sal, (r) => r.amount), 'm'], ['received', sum(D.payments_in.filter(in_), (r) => r.amount), 'm'],
+        ['taka', sum(D.fabric_in.filter(in_), (r) => r.taka), 'n'], ['meter', sum(D.fabric_in.filter(in_), (r) => r.meter), 'n']
       ];
     }
     const kh_ = S.m.khatas.filter((k) => k.active);
     const cols = S.khata === 'all' ? kh_.map((k) => [k.name, totals(k.id)]).concat([[t('total'), totals(null)]]) : [[khName(S.khata), totals(S.khata)]];
-    const summary = { head: [''].concat(cols.map((c) => c[0])), rows: cols[0][1].map((row, i) => [t(row[0])].concat(cols.map((c) => c[1][i][1]))) };
+    const summary = { id: 'summary', head: [''].concat(cols.map((c) => c[0])), rowFmt: cols[0][1].map((r) => r[2]),
+      rows: cols[0][1].map((row, i) => [t(row[0])].concat(cols.map((c) => c[1][i][1]))) };
+
+    // month by month (useful for a year or a long range)
+    const months = {};
+    const M = (d) => (months[d.slice(0, 7)] = months[d.slice(0, 7)] || { made: 0, sent: 0, inc: 0, pay: 0, ex: 0 });
+    D.work_receive.forEach((r) => { const m = M(r.date); m.made += r.pcs; m.pay += val(r); });
+    D.dispatch.forEach((r) => { const m = M(r.date); m.sent += r.pcs; m.inc += val(r); });
+    D.expenses.forEach((r) => { M(r.date).ex += num(r.amount); });
+    const monthT = { id: 'months', head: [t('month'), t('r_made'), t('r_sent'), t('income'), t('karigarPay'), t('otherExp'), t('netProfit')], fmt: ['t', 'c', 'c', 'm', 'm', 'm', 'm'],
+      rows: Object.keys(months).sort().map((k) => { const m = months[k]; return [monthLabel(k), m.made, m.sent, m.inc, m.pay, m.ex, m.inc - m.pay - m.ex]; }) };
 
     const byDesign = {};
-    const D = (id) => (byDesign[id] = byDesign[id] || { o: 0, c: 0, m: 0, s: 0, bill: 0 });
-    ords.forEach((r) => { D(r.design_id).o += r.qty; }); cut.forEach((r) => { D(r.design_id).c += r.pcs; });
-    recv.forEach((r) => { D(r.design_id).m += r.pcs; }); disp.forEach((r) => { const x = D(r.design_id); x.s += r.pcs; x.bill += r.pcs * r.rate; });
-    const designT = { head: [t('design'), t('r_orders'), t('r_cut'), t('r_made'), t('r_sent'), t('income')],
-      rows: Object.entries(byDesign).map(([id, x]) => [dName(id), count(x.o), count(x.c), count(x.m), count(x.s), money(x.bill)]) };
+    const Dz = (id) => (byDesign[id] = byDesign[id] || { o: 0, c: 0, m: 0, s: 0, bill: 0 });
+    D.orders.forEach((r) => { Dz(r.design_id).o += r.qty; }); D.cutting.forEach((r) => { Dz(r.design_id).c += r.pcs; });
+    D.work_receive.forEach((r) => { Dz(r.design_id).m += r.pcs; }); D.dispatch.forEach((r) => { const x = Dz(r.design_id); x.s += r.pcs; x.bill += val(r); });
+    const designT = { id: 'design', head: [t('design'), t('r_orders'), t('r_cut'), t('r_made'), t('r_sent'), t('income')], fmt: ['t', 'c', 'c', 'c', 'c', 'm'],
+      rows: Object.entries(byDesign).map(([id, x]) => [dName(id), x.o, x.c, x.m, x.s, x.bill]) };
 
     const byK = {};
-    const K = (id) => (byK[id] = byK[id] || { pcs: 0, gross: 0, kh: 0 });
-    recv.forEach((r) => { const x = K(r.karigar_id); x.pcs += r.pcs; x.gross += r.pcs * r.rate; }); kh.forEach((r) => { K(r.karigar_id).kh += num(r.amount); });
-    const karT = { head: [t('karigar'), t('khata'), t('pcs'), t('grossPay'), t('kharchiGiven'), t('r_salPaid'), t('balance')],
-      rows: Object.entries(byK).map(([id, x]) => { const k = byId(kars, id) || {}; const p = salOf(id); return [kName(id), khName(k.khata_id), count(x.pcs), money(x.gross), money(x.kh), money(p), money(x.gross - x.kh - p)]; })
+    const K = (id) => (byK[id] = byK[id] || { pcs: 0, gross: 0, kh: 0, paid: 0 });
+    D.work_receive.forEach((r) => { const x = K(r.karigar_id); x.pcs += r.pcs; x.gross += val(r); });
+    D.kharchi.forEach((r) => { K(r.karigar_id).kh += num(r.amount); });
+    D.salary_paid.forEach((r) => { K(r.karigar_id).paid += num(r.amount); });
+    const karT = { id: 'karigar', head: [t('karigar'), t('khata'), t('pcs'), t('grossPay'), t('kharchiGiven'), t('r_salPaid'), t('balance')], fmt: ['t', 't', 'c', 'm', 'm', 'm', 'm'],
+      rows: Object.entries(byK).map(([id, x]) => [kName(id), khName((byId(S.m.karigars, id) || {}).khata_id), x.pcs, x.gross, x.kh, x.paid, x.gross - x.kh - x.paid])
         .sort((x, y) => x[0].localeCompare(y[0])) };
 
-    const byC = {}; exps.forEach((r) => { byC[r.category_id] = (byC[r.category_id] || 0) + num(r.amount); });
-    const catT = { head: [t('category'), t('amount')], rows: Object.entries(byC).sort((x, y) => y[1] - x[1]).map(([id, v]) => [catName(id), money(v)]) };
-    const byF = {}; fab.forEach((r) => { const k = (r.color || '—'); byF[k] = byF[k] || [0, 0]; byF[k][0] += num(r.taka); byF[k][1] += num(r.meter); });
-    const fabT = { head: [t('color'), t('taka'), t('meter')], rows: Object.entries(byF).map(([c, v]) => [c, v[0].toLocaleString('en-IN'), v[1].toLocaleString('en-IN')]) };
+    const byC = {}; D.expenses.forEach((r) => { byC[r.category_id] = (byC[r.category_id] || 0) + num(r.amount); });
+    const catT = { id: 'cats', head: [t('category'), t('amount')], fmt: ['t', 'm'], rows: Object.entries(byC).sort((x, y) => y[1] - x[1]).map(([id, v]) => [catName(id), v]) };
+    const byF = {}; D.fabric_in.forEach((r) => { const k = (r.color || '—'); byF[k] = byF[k] || [0, 0]; byF[k][0] += num(r.taka); byF[k][1] += num(r.meter); });
+    const fabT = { id: 'fabric', head: [t('color'), t('taka'), t('meter')], fmt: ['t', 'n', 'n'], rows: Object.entries(byF).map(([c, v]) => [c, v[0], v[1]]) };
 
-    const sections = [[t('r_summary'), summary], [t('r_byDesign'), designT], [t('r_byKarigar'), karT], [t('r_byCat'), catT], [t('r_fabric'), fabT]];
+    const out = [[t('r_summary'), summary]];
+    if (monthT.rows.length > 1) out.push([t('r_byMonth'), monthT]);
+    return out.concat([[t('r_byDesign'), designT], [t('r_byKarigar'), karT], [t('r_byCat'), catT], [t('r_fabric'), fabT]]);
+  }
+  const fmtCell = (v, f) => (f === 'm' ? money(v) : f === 'c' ? count(v) : f === 'n' ? num(v).toLocaleString('en-IN') : v);
+  function entryValue(table, r) {
+    if (r.pcs != null && r.rate != null && (table === 'work_receive' || table === 'dispatch')) return r.pcs * r.rate;
+    return r.amount != null ? num(r.amount) : null;
+  }
+  function entryTable(table, rows) {
+    const who = (r) => (S.m.people[r.created_by] ? S.m.people[r.created_by].name : '');
+    return { id: table, head: [t('date'), t('details'), t('amount'), t('enteredBy')], fmt: ['t', 't', 'm', 't'],
+      rows: rows.map((r) => [r.date, summary(table, r) + (r.note ? ' · ' + r.note : '') + (r.challan_no ? ' · ' + t('challan') + ' ' + r.challan_no : ''), entryValue(table, r), who(r)]) };
+  }
+
+  async function screenReport() {
+    const [a, b, label] = period();
+    const D = await loadReport(a, b);
+    const sections = buildSections(D);
+    const full = S.rp.full ? ENTRY_TABLES.filter((tb) => D[tb].length).map((tb) => [t('f_' + tb) + ' (' + D[tb].length + ')', entryTable(tb, D[tb])]) : [];
+    const kLabel = S.khata === 'all' ? t('bothTotal') : khName(S.khata);
     const table = (T) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, T.head.map((x) => h('th', { scope: 'col' }, x)))),
-      h('tbody', null, T.rows.length ? T.rows.map((r) => h('tr', null, r.map((c, i) => i === 0 ? h('th', { scope: 'row' }, c) : h('td', null, c))))
-        : h('tr', null, h('td', { colspan: T.head.length }, t('nothingYet'))))));
+      h('tbody', null, T.rows.length ? T.rows.map((r, ri) => h('tr', null, r.map((c, i) => {
+        const f = T.rowFmt ? (i === 0 ? 't' : T.rowFmt[ri]) : T.fmt[i];
+        const txt = c == null ? '' : fmtCell(c, f);
+        return i === 0 ? h('th', { scope: 'row' }, txt) : h('td', { class: T.id && ENTRY_TABLES.includes(T.id) && i === 1 ? 'wrap' : null }, txt);
+      }))) : h('tr', null, h('td', { colspan: T.head.length }, t('nothingYet'))))));
+
+    const modeBtn = (m, l) => h('button', { class: S.rp.mode === m ? 'on' : '', onclick: () => { S.rp.mode = m; render(); } }, l);
+    const from = h('input', { type: 'date', id: 'rf', value: S.rp.from }), to = h('input', { type: 'date', id: 'rt', value: S.rp.to });
+    const controls = h('section', { class: 'card no-print' },
+      h('div', { class: 'chips' }, modeBtn('month', t('month')), modeBtn('year', t('year')), modeBtn('range', t('dateRange'))),
+      S.rp.mode === 'year' ? h('div', { class: 'row gap' },
+        h('button', { class: 'btn sm', 'aria-label': t('prevYear'), onclick: () => { S.rp.year--; render(); } }, '‹'),
+        h('strong', null, String(S.rp.year)),
+        h('button', { class: 'btn sm', 'aria-label': t('nextYear'), onclick: () => { S.rp.year++; render(); } }, '›')) : null,
+      S.rp.mode === 'range' ? h('div', { class: 'form range' },
+        h('label', { for: 'rf' }, t('fromDate')), from, h('label', { for: 'rt' }, t('toDate')), to,
+        h('button', { class: 'btn primary', onclick: () => { if (from.value && to.value && from.value <= to.value) { S.rp.from = from.value; S.rp.to = to.value; render(); } else toast(t('badRange'), true); } }, t('show'))) : null,
+      h('div', { class: 'muted small' }, label + ' · ' + kLabel));
+    const title = S.business + ' · ' + t('reportTitle') + ' · ' + label + ' · ' + kLabel;
+    const fileBase = 'report_' + label.replace(/[^0-9A-Za-z-]+/g, '_') + (S.khata === 'all' ? '' : '_' + khName(S.khata).replace(/\s+/g, ''));
     return [
-      h('div', { class: 'row' }, h('h2', null, t('reportTitle') + ' · ' + (S.khata === 'all' ? t('bothTotal') : khName(S.khata))),
-        h('button', { class: 'btn sm', onclick: () => {
-          const lines = [[S.business + ' ' + t('reportTitle'), monthLabel(S.month), S.khata === 'all' ? t('bothTotal') : khName(S.khata)]];
-          sections.forEach(([name, T]) => { lines.push([]); lines.push([name]); lines.push(T.head); T.rows.forEach((r) => lines.push(r)); });
-          downloadRows('report_' + S.month + (S.khata === 'all' ? '' : '_khata' + S.khata) + '.csv', lines);
-        } }, '⇩ Excel')),
-      sections.map(([name, T]) => h('section', { class: 'card' }, h('h3', null, name), table(T)))
+      controls,
+      h('div', { class: 'row gap no-print' },
+        h('button', { class: 'btn primary', onclick: () => { S.rp.full = !S.rp.full; render(); } }, S.rp.full ? t('shortReport') : t('fullReport')),
+        h('button', { class: 'btn', onclick: () => downloadXlsx(fileBase + '.xlsx', title, sections, ENTRY_TABLES.map((tb) => [t('f_' + tb), entryTable(tb, D[tb])])) }, '⇩ Excel'),
+        h('button', { class: 'btn', onclick: () => printReport() }, t('printPdf'))),
+      h('h2', { class: 'print-title' }, title),
+      sections.map(([name, T]) => h('section', { class: 'card' }, h('h3', null, name), table(T))),
+      full.length ? h('h2', null, t('allEntriesOf') + ' · ' + label) : null,
+      full.map(([name, T]) => h('section', { class: 'card' }, h('h3', null, name), table(T)))
     ];
   }
-  function downloadRows(name, lines) {
-    const esc = (v) => { const s = v == null ? '' : String(v).replace(/[₹−]/g, (m) => (m === '−' ? '-' : '')); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    const csv = '\ufeff' + lines.map((r) => r.map(esc).join(',')).join('\n');
-    if (window.AndroidApp && window.AndroidApp.saveFile) { window.AndroidApp.saveFile(name, 'text/csv', csv); return; }
-    const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name });
+
+  function printReport() {
+    if (window.AndroidApp && window.AndroidApp.print) return window.AndroidApp.print();
+    window.print();
+  }
+  function loadScript(src) {
+    return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+  }
+  async function downloadXlsx(name, title, sections, entryTables) {
+    toast(t('preparing'));
+    if (!window.XLSX) { try { await loadScript('vendor/xlsx.full.min.js'); } catch (e) { return toast(t('error'), true); } }
+    const wb = XLSX.utils.book_new();
+    const used = new Set();
+    const add = (sheetName, T, top) => {
+      let n = sheetName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31); let k = 2; while (used.has(n)) n = sheetName.slice(0, 28) + ' ' + k++; used.add(n);
+      const aoa = (top ? [[top], []] : []).concat([T.head], T.rows.map((r) => r.map((c) => (c == null ? '' : c))));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = T.head.map((hd, i) => ({ wch: Math.min(60, Math.max(10, ...[hd].concat(T.rows.map((r) => r[i])).map((v) => String(v == null ? '' : v).length + 2))) }));
+      XLSX.utils.book_append_sheet(wb, ws, n);
+    };
+    sections.forEach(([nm, T], i) => add(nm, T, i === 0 ? title : null));
+    entryTables.forEach(([nm, T]) => { if (T.rows.length) add(nm, T); });
+    const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (window.AndroidApp && window.AndroidApp.saveFileBase64) { window.AndroidApp.saveFileBase64(name, mime, b64); return; }
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const a = h('a', { href: URL.createObjectURL(new Blob([bytes], { type: mime })), download: name });
     document.body.appendChild(a); a.click(); a.remove();
   }
 

@@ -11,6 +11,9 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.widget.Toast;
 import java.io.OutputStream;
+import android.print.PrintManager;
+import android.util.Base64;
+import android.content.Context;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -25,13 +28,31 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingText;
+    private byte[] pendingBytes;
     private Uri cameraUri;
 
     // Lets the web page save a file (Excel/CSV report): the phone asks where to save it.
     public class Bridge {
         @JavascriptInterface
+        public void saveFileBase64(String name, String mime, String b64) {
+            pendingBytes = Base64.decode(b64, Base64.DEFAULT);
+            pendingText = null;
+            ask(name, mime);
+        }
+        @JavascriptInterface
+        public void print() {
+            runOnUiThread(() -> {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                pm.print("Ramdev report", web.createPrintDocumentAdapter("Ramdev report"), null);
+            });
+        }
+        @JavascriptInterface
         public void saveFile(String name, String mime, String text) {
             pendingText = text;
+            pendingBytes = null;
+            ask(name, mime);
+        }
+        private void ask(String name, String mime) {
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType(mime);
@@ -104,14 +125,15 @@ public class MainActivity extends Activity {
             fileCallback.onReceiveValue(res);
             fileCallback = null;
         }
-        if (code == 8 && result == RESULT_OK && data != null && data.getData() != null && pendingText != null) {
+        if (code == 8 && result == RESULT_OK && data != null && data.getData() != null && (pendingText != null || pendingBytes != null)) {
             try (OutputStream os = getContentResolver().openOutputStream(data.getData())) {
-                os.write(pendingText.getBytes("UTF-8"));
+                os.write(pendingBytes != null ? pendingBytes : pendingText.getBytes("UTF-8"));
                 Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(this, "Could not save", Toast.LENGTH_SHORT).show();
             }
             pendingText = null;
+            pendingBytes = null;
         }
     }
 

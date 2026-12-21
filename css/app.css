@@ -99,3 +99,15 @@ h3{font-size:15px;margin:2px 0}
 .tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
 .tbl th[scope=row],.tbl thead th:first-child{text-align:left;font-weight:600}
 .center-self{align-self:center!important;margin-top:4px}
+.tbl td.wrap{white-space:normal;min-width:180px;text-align:left}
+.form.range{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:end}
+.form.range>*{min-width:0}.form.range input{min-width:0;padding:0 8px}.form.range label{grid-row:1}.form.range button{grid-column:1/-1}
+.print-title{display:none}
+@media print{
+  .top,.tabs,.no-print,.toast{display:none!important}
+  .print-title{display:block;font-size:16px}
+  body,html,#app{background:#fff;max-width:none}
+  .main{padding:0}
+  .card{border:0;padding:6px 0;break-inside:avoid}
+  .tblwrap{overflow:visible}.tbl{white-space:normal;font-size:11px}
+}
