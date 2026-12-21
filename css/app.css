@@ -92,3 +92,9 @@ main .chips button.on{background:var(--brand);color:#fff;border-color:var(--bran
 
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1C1B19;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-weight:600;max-width:90vw}
 .toast.bad{background:var(--neg)}
+h3{font-size:15px;margin:2px 0}
+.tblwrap{overflow-x:auto;margin:0 -4px}
+.tbl{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid #F0ECE3;text-align:right}
+.tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
+.tbl th[scope=row],.tbl thead th:first-child{text-align:left;font-weight:600}

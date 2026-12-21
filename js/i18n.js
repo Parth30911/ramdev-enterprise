@@ -2,6 +2,7 @@
 // To change any word, change it here. Missing words fall back to English.
 window.I18N = {
   en: {
+    tReport: 'Report', bothTotal: 'Both (total)', reportTitle: 'Report', r_summary: 'Summary', r_byDesign: 'Design wise', r_byKarigar: 'Karigar wise', r_byCat: 'Expenses by type', r_fabric: 'Fabric in (by colour)', r_orders: 'Order pcs', r_cut: 'Cut pcs', r_issued: 'Given to karigar', r_made: 'Made pcs', r_sent: 'Sent pcs', r_salPaid: 'Pay given', 
     months: 'January,February,March,April,May,June,July,August,September,October,November,December',
     login: 'Log in', logout: 'Log out', username: 'Username', password: 'Password', yourName: 'Your name',
     createOwner: 'Create owner account', firstRunHelp: 'First time setup: create the owner (client) account. Only the owner sees all money figures.',
@@ -34,7 +35,7 @@ window.I18N = {
     f_salary_paid: 'Pay given',
     allEntries: 'All entries', recent: 'Recent', choose: 'Choose…',
     date: 'Date', khata: 'Khata', karigar: 'Karigar', design: 'Design', category: 'Type', size: 'Size', pcs: 'pcs', note: 'Note',
-    color: 'Colour', taka: 'Taka', meter: 'Meter', challan: 'Challan no.', photo: 'Bill photo', potla: 'Potla', amount: 'Amount', mode: 'Mode',
+    color: 'Colour', taka: 'Taka', meter: 'Meter', challan: 'Challan no.', photo: 'Photo', potla: 'Potla', amount: 'Amount', mode: 'Mode',
     qty: 'Order pieces', task: 'Task', due: 'Due date', code: 'Code', name: 'Name', phone: 'Phone', sort: 'Order', active: 'Active', inactive: 'off',
     vepari_rate: 'Vepari rate', karigar_rate: 'Karigar rate', rateNote: 'Rate is saved with every entry, so changing it later does not change old bills.',
     kharchiHelp: 'Tick the karigar who took kharchi. Change the amount if needed.', noKarigar: 'No karigar in this khata. Add them in Settings.',
@@ -45,6 +46,7 @@ window.I18N = {
     exportHelp: 'Downloads a file that opens in Excel.', which: 'Which entries', allMonths: 'All months (not just this one)', downloadExcel: 'Download'
   },
   hi: {
+    tReport: 'रिपोर्ट', bothTotal: 'दोनों (कुल)', reportTitle: 'रिपोर्ट', r_summary: 'सारांश', r_byDesign: 'डिज़ाइन के हिसाब से', r_byKarigar: 'कारीगर के हिसाब से', r_byCat: 'खर्चा प्रकार के हिसाब से', r_fabric: 'कपड़ा आया (कलर के हिसाब से)', r_orders: 'ऑर्डर पीस', r_cut: 'कटिंग पीस', r_issued: 'कारीगर को दिए', r_made: 'बने पीस', r_sent: 'भेजे पीस', r_salPaid: 'दी गई पगार', 
     months: 'जनवरी,फ़रवरी,मार्च,अप्रैल,मई,जून,जुलाई,अगस्त,सितंबर,अक्टूबर,नवंबर,दिसंबर',
     login: 'लॉगिन', logout: 'लॉग आउट', username: 'यूज़रनेम', password: 'पासवर्ड', yourName: 'आपका नाम',
     createOwner: 'मालिक का अकाउंट बनाएं', firstRunHelp: 'पहली बार: मालिक (क्लाइंट) का अकाउंट बनाएं। पैसे का पूरा हिसाब सिर्फ मालिक देखेगा।',
@@ -77,7 +79,7 @@ window.I18N = {
     f_salary_paid: 'दी गई पगार',
     allEntries: 'सारी एंट्री', recent: 'हाल की एंट्री', choose: 'चुनें…',
     date: 'तारीख', khata: 'खाता', karigar: 'कारीगर', design: 'डिज़ाइन', category: 'प्रकार', size: 'साइज़', pcs: 'पीस', note: 'नोट',
-    color: 'कलर', taka: 'टाका', meter: 'मीटर', challan: 'चालान नंबर', photo: 'बिल की फ़ोटो', potla: 'पोटले', amount: 'रकम', mode: 'तरीका',
+    color: 'कलर', taka: 'टाका', meter: 'मीटर', challan: 'चालान नंबर', photo: 'फ़ोटो', potla: 'पोटले', amount: 'रकम', mode: 'तरीका',
     qty: 'ऑर्डर के पीस', task: 'काम', due: 'आखिरी तारीख', code: 'कोड', name: 'नाम', phone: 'फ़ोन', sort: 'क्रम', active: 'चालू', inactive: 'बंद',
     vepari_rate: 'वेपारी रेट', karigar_rate: 'कारीगर रेट', rateNote: 'रेट हर एंट्री के साथ सेव होता है, बाद में बदलने से पुराना हिसाब नहीं बदलेगा।',
     kharchiHelp: 'जिन कारीगरों ने खर्ची ली उन पर टिक करें। रकम बदलनी हो तो बदलें।', noKarigar: 'इस खाते में कोई कारीगर नहीं। सेटिंग में जोड़ें।',
@@ -88,6 +90,7 @@ window.I18N = {
     exportHelp: 'Excel में खुलने वाली फ़ाइल डाउनलोड होगी।', which: 'कौन सी एंट्री', allMonths: 'सारे महीने (सिर्फ यह नहीं)', downloadExcel: 'डाउनलोड'
   },
   gu: {
+    tReport: 'રિપોર્ટ', bothTotal: 'બંને (કુલ)', reportTitle: 'રિપોર્ટ', r_summary: 'સારાંશ', r_byDesign: 'ડિઝાઇન પ્રમાણે', r_byKarigar: 'કારીગર પ્રમાણે', r_byCat: 'ખર્ચાના પ્રકાર પ્રમાણે', r_fabric: 'કાપડ આવ્યું (કલર પ્રમાણે)', r_orders: 'ઓર્ડર પીસ', r_cut: 'કટિંગ પીસ', r_issued: 'કારીગરને આપ્યા', r_made: 'બનેલા પીસ', r_sent: 'મોકલેલા પીસ', r_salPaid: 'આપેલો પગાર', 
     months: 'જાન્યુઆરી,ફેબ્રુઆરી,માર્ચ,એપ્રિલ,મે,જૂન,જુલાઈ,ઓગસ્ટ,સપ્ટેમ્બર,ઓક્ટોબર,નવેમ્બર,ડિસેમ્બર',
     login: 'લૉગિન', logout: 'લૉગ આઉટ', username: 'યુઝરનેમ', password: 'પાસવર્ડ', yourName: 'તમારું નામ',
     createOwner: 'માલિકનું એકાઉન્ટ બનાવો', firstRunHelp: 'પહેલી વાર: માલિક (ક્લાયન્ટ)નું એકાઉન્ટ બનાવો. પૈસાનો પૂરો હિસાબ ફક્ત માલિક જોશે.',
@@ -120,7 +123,7 @@ window.I18N = {
     f_salary_paid: 'આપેલો પગાર',
     allEntries: 'બધી એન્ટ્રી', recent: 'તાજેતરની એન્ટ્રી', choose: 'પસંદ કરો…',
     date: 'તારીખ', khata: 'ખાતું', karigar: 'કારીગર', design: 'ડિઝાઇન', category: 'પ્રકાર', size: 'સાઇઝ', pcs: 'પીસ', note: 'નોંધ',
-    color: 'કલર', taka: 'તાકા', meter: 'મીટર', challan: 'ચલણ નંબર', photo: 'બિલનો ફોટો', potla: 'પોટલા', amount: 'રકમ', mode: 'રીત',
+    color: 'કલર', taka: 'તાકા', meter: 'મીટર', challan: 'ચલણ નંબર', photo: 'ફોટો', potla: 'પોટલા', amount: 'રકમ', mode: 'રીત',
     qty: 'ઓર્ડરના પીસ', task: 'કામ', due: 'છેલ્લી તારીખ', code: 'કોડ', name: 'નામ', phone: 'ફોન', sort: 'ક્રમ', active: 'ચાલુ', inactive: 'બંધ',
     vepari_rate: 'વેપારી રેટ', karigar_rate: 'કારીગર રેટ', rateNote: 'રેટ દરેક એન્ટ્રી સાથે સેવ થાય છે, પછી બદલવાથી જૂનો હિસાબ નહીં બદલાય.',
     kharchiHelp: 'જે કારીગરે ખર્ચી લીધી તેના પર ટિક કરો. રકમ બદલવી હોય તો બદલો.', noKarigar: 'આ ખાતામાં કોઈ કારીગર નથી. સેટિંગમાં ઉમેરો.',

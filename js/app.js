@@ -63,9 +63,11 @@
     if (error) { console.error(error); toast(t('error') + ': ' + error.message, true); throw error; }
     return data;
   }
+  const kParam = () => (S.khata === 'all' ? null : Number(S.khata));
   function khataFilter(query, col = 'khata_id') {
     return S.khata === 'all' ? query : query.eq(col, S.khata);
   }
+  function khataTasks(query) { return S.khata === 'all' ? query : query.or('khata_id.is.null,khata_id.eq.' + Number(S.khata)); }
   function setLang(l) {
     S.lang = l; localStorage.setItem('lang', l);
     document.documentElement.lang = l === 'en' ? 'en' : l;
@@ -144,14 +146,14 @@
   // ---------- shell ----------
   function tabs() {
     return isOwner()
-      ? [['home', '⌂', t('tHome')], ['orders', '▤', t('tOrders')], ['karigar', '☺', t('tKarigar')], ['kharcha', '₹', t('tKharcha')], ['entry', '+', t('tEntry')]]
+      ? [['home', '⌂', t('tHome')], ['orders', '▤', t('tOrders')], ['karigar', '☺', t('tKarigar')], ['kharcha', '₹', t('tKharcha')], ['report', '▥', t('tReport')], ['entry', '+', t('tEntry')]]
       : [['entry', '+', t('tEntry')], ['mine', '☰', t('tMine')], ['settings', '⚙', t('tSettings')]];
   }
   function go(tab, sub) { S.tab = tab; S.sub = sub || null; render(); window.scrollTo(0, 0); }
 
   function header() {
-    const showMonth = ['home', 'orders', 'karigar', 'kharcha', 'mine', 'all'].includes(S.tab);
-    const showKhata = isOwner() && ['home', 'karigar', 'kharcha'].includes(S.tab);
+    const showMonth = ['home', 'orders', 'karigar', 'kharcha', 'report', 'mine', 'all'].includes(S.tab);
+    const showKhata = isOwner() && ['home', 'orders', 'karigar', 'kharcha', 'report', 'all'].includes(S.tab);
     return h('header', { class: 'top' },
       h('div', { class: 'row' },
         h('div', null, h('div', { class: 'brand' }, C.BUSINESS_NAME),
@@ -162,7 +164,7 @@
         h('div', { class: 'month' }, monthLabel(S.month)),
         h('button', { class: 'icon sm', 'aria-label': t('nextMonth'), onclick: () => shiftMonth(1) }, '›')) : null,
       showKhata ? h('div', { class: 'chips' },
-        [['all', t('allKhata')], ...S.m.khatas.filter((k) => k.active).map((k) => [String(k.id), k.name])].map(([id, l]) =>
+        [['all', t('bothTotal')], ...S.m.khatas.filter((k) => k.active).map((k) => [String(k.id), k.name])].map(([id, l]) =>
           h('button', { class: S.khata === id ? 'on' : '', onclick: () => { S.khata = id; render(); } }, l))) : null
     );
   }
@@ -182,7 +184,7 @@
     const app = $('#app');
     const main = h('main', { class: 'main' }, h('div', { class: 'loading' }, t('loading')));
     app.replaceChildren(header(), main, nav());
-    const screens = { home: screenHome, orders: screenOrders, karigar: screenKarigar, kharcha: screenKharcha,
+    const screens = { report: screenReport, home: screenHome, orders: screenOrders, karigar: screenKarigar, kharcha: screenKharcha,
       entry: screenEntry, form: screenForm, mine: screenList, all: screenList, settings: screenSettings, master: screenMaster, users: screenUsers, export: screenExport };
     try {
       const content = await (screens[S.tab] || screenEntry)();
@@ -195,14 +197,14 @@
     const [a, b] = monthRange(S.month);
     const wkAgo = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
     const [disp, recv, exps, status, dispAll, pays, kh, tasks] = await Promise.all([
-      q(sb.from('dispatch').select('pcs,rate').gte('date', a).lt('date', b)),
+      q(khataFilter(sb.from('dispatch').select('pcs,rate').gte('date', a).lt('date', b))),
       q(khataFilter(sb.from('work_receive').select('pcs,rate,karigar_id').gte('date', a).lt('date', b))),
       q(khataFilter(sb.from('expenses').select('amount,khata_id').gte('date', a).lt('date', b))),
-      q(sb.rpc('design_status')),
-      q(sb.from('dispatch').select('pcs,rate')),
-      q(sb.from('payments_in').select('amount')),
+      q(sb.rpc('design_status', { p_khata: kParam() })),
+      q(khataFilter(sb.from('dispatch').select('pcs,rate'))),
+      q(khataFilter(sb.from('payments_in').select('amount'))),
       q(khataFilter(sb.from('kharchi').select('amount').gte('date', wkAgo))),
-      q(sb.from('tasks').select('*').eq('done', false).order('due_date', { nullsFirst: false }).limit(10))
+      q(khataTasks(sb.from('tasks').select('*').eq('done', false)).order('due_date', { nullsFirst: false }).limit(10))
     ]);
     const income = disp.reduce((s, r) => s + r.pcs * r.rate, 0);
     const pay = recv.reduce((s, r) => s + r.pcs * r.rate, 0);
@@ -214,7 +216,7 @@
     const due = dispAll.reduce((s, r) => s + r.pcs * r.rate, 0) - pays.reduce((s, r) => s + num(r.amount), 0);
     const wk = kh.reduce((s, r) => s + num(r.amount), 0);
     const profit = income - pay - exp;
-    const note = S.khata !== 'all' ? h('p', { class: 'muted small' }, t('incomeAllNote')) : null;
+    const note = null;
 
     return [
       h('section', { class: 'card hero' },
@@ -250,10 +252,10 @@
   async function screenOrders() {
     const [a, b] = monthRange(S.month);
     const [status, disp, dispAll, pays] = await Promise.all([
-      q(sb.rpc('design_status')),
-      q(sb.from('dispatch').select('design_id,pcs,rate').gte('date', a).lt('date', b)),
-      q(sb.from('dispatch').select('pcs,rate')),
-      q(sb.from('payments_in').select('amount,date'))
+      q(sb.rpc('design_status', { p_khata: kParam() })),
+      q(khataFilter(sb.from('dispatch').select('design_id,pcs,rate').gte('date', a).lt('date', b))),
+      q(khataFilter(sb.from('dispatch').select('pcs,rate'))),
+      q(khataFilter(sb.from('payments_in').select('amount,date')))
     ]);
     const rows = status.filter((s) => num(s.ordered) || num(s.made) || num(s.sent))
       .map((s) => ({ ...s, d: byId(S.m.designs, s.design_id) })).filter((s) => s.d);
@@ -350,6 +352,79 @@
     ];
   }
 
+  // ---------- REPORT ----------
+  async function screenReport() {
+    const [a, b] = monthRange(S.month);
+    const F = (tbl, cols) => q(khataFilter(sb.from(tbl).select(cols).gte('date', a).lt('date', b)).limit(50000));
+    const [recv, issue, cut, disp, pays, kh, exps, fab, ords, sal] = await Promise.all([
+      F('work_receive', 'khata_id,karigar_id,design_id,pcs,rate'), F('work_issue', 'khata_id,pcs'), F('cutting', 'khata_id,design_id,pcs'),
+      F('dispatch', 'khata_id,design_id,pcs,rate'), F('payments_in', 'khata_id,amount'), F('kharchi', 'khata_id,karigar_id,amount'),
+      F('expenses', 'khata_id,category_id,amount'), F('fabric_in', 'khata_id,color,taka,meter'), F('orders', 'khata_id,design_id,qty'),
+      q(sb.from('salary_paid').select('karigar_id,amount').eq('month', S.month))
+    ]);
+    const sum = (arr, f) => arr.reduce((x, r) => x + num(f(r)), 0);
+    const kars = S.m.karigars;
+    const salOf = (kid) => sum(sal.filter((r) => String(r.karigar_id) === String(kid)), (r) => r.amount);
+    function totals(kid) {
+      const in_ = (r) => kid == null || String(r.khata_id) === String(kid);
+      const R = recv.filter(in_), D = disp.filter(in_), E = exps.filter(in_);
+      const income = sum(D, (r) => r.pcs * r.rate), pay = sum(R, (r) => r.pcs * r.rate), ex = sum(E, (r) => r.amount);
+      const salPaid = sum(kars.filter((k) => kid == null || String(k.khata_id) === String(kid)), (k) => salOf(k.id));
+      return [
+        ['r_orders', count(sum(ords.filter(in_), (r) => r.qty))], ['r_cut', count(sum(cut.filter(in_), (r) => r.pcs))],
+        ['r_issued', count(sum(issue.filter(in_), (r) => r.pcs))], ['r_made', count(sum(R, (r) => r.pcs))],
+        ['r_sent', count(sum(D, (r) => r.pcs))], ['income', money(income)], ['karigarPay', money(pay)],
+        ['otherExp', money(ex)], ['profit', money(income - pay - ex)], ['kharchiGiven', money(sum(kh.filter(in_), (r) => r.amount))],
+        ['r_salPaid', money(salPaid)], ['received', money(sum(pays.filter(in_), (r) => r.amount))],
+        ['taka', sum(fab.filter(in_), (r) => r.taka).toLocaleString('en-IN')], ['meter', sum(fab.filter(in_), (r) => r.meter).toLocaleString('en-IN')]
+      ];
+    }
+    const kh_ = S.m.khatas.filter((k) => k.active);
+    const cols = S.khata === 'all' ? kh_.map((k) => [k.name, totals(k.id)]).concat([[t('total'), totals(null)]]) : [[khName(S.khata), totals(S.khata)]];
+    const summary = { head: [''].concat(cols.map((c) => c[0])), rows: cols[0][1].map((row, i) => [t(row[0])].concat(cols.map((c) => c[1][i][1]))) };
+
+    const byDesign = {};
+    const D = (id) => (byDesign[id] = byDesign[id] || { o: 0, c: 0, m: 0, s: 0, bill: 0 });
+    ords.forEach((r) => { D(r.design_id).o += r.qty; }); cut.forEach((r) => { D(r.design_id).c += r.pcs; });
+    recv.forEach((r) => { D(r.design_id).m += r.pcs; }); disp.forEach((r) => { const x = D(r.design_id); x.s += r.pcs; x.bill += r.pcs * r.rate; });
+    const designT = { head: [t('design'), t('r_orders'), t('r_cut'), t('r_made'), t('r_sent'), t('income')],
+      rows: Object.entries(byDesign).map(([id, x]) => [dName(id), count(x.o), count(x.c), count(x.m), count(x.s), money(x.bill)]) };
+
+    const byK = {};
+    const K = (id) => (byK[id] = byK[id] || { pcs: 0, gross: 0, kh: 0 });
+    recv.forEach((r) => { const x = K(r.karigar_id); x.pcs += r.pcs; x.gross += r.pcs * r.rate; }); kh.forEach((r) => { K(r.karigar_id).kh += num(r.amount); });
+    const karT = { head: [t('karigar'), t('khata'), t('pcs'), t('grossPay'), t('kharchiGiven'), t('r_salPaid'), t('balance')],
+      rows: Object.entries(byK).map(([id, x]) => { const k = byId(kars, id) || {}; const p = salOf(id); return [kName(id), khName(k.khata_id), count(x.pcs), money(x.gross), money(x.kh), money(p), money(x.gross - x.kh - p)]; })
+        .sort((x, y) => x[0].localeCompare(y[0])) };
+
+    const byC = {}; exps.forEach((r) => { byC[r.category_id] = (byC[r.category_id] || 0) + num(r.amount); });
+    const catT = { head: [t('category'), t('amount')], rows: Object.entries(byC).sort((x, y) => y[1] - x[1]).map(([id, v]) => [catName(id), money(v)]) };
+    const byF = {}; fab.forEach((r) => { const k = (r.color || '—'); byF[k] = byF[k] || [0, 0]; byF[k][0] += num(r.taka); byF[k][1] += num(r.meter); });
+    const fabT = { head: [t('color'), t('taka'), t('meter')], rows: Object.entries(byF).map(([c, v]) => [c, v[0].toLocaleString('en-IN'), v[1].toLocaleString('en-IN')]) };
+
+    const sections = [[t('r_summary'), summary], [t('r_byDesign'), designT], [t('r_byKarigar'), karT], [t('r_byCat'), catT], [t('r_fabric'), fabT]];
+    const table = (T) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, T.head.map((x) => h('th', { scope: 'col' }, x)))),
+      h('tbody', null, T.rows.length ? T.rows.map((r) => h('tr', null, r.map((c, i) => i === 0 ? h('th', { scope: 'row' }, c) : h('td', null, c))))
+        : h('tr', null, h('td', { colspan: T.head.length }, t('nothingYet'))))));
+    return [
+      h('div', { class: 'row' }, h('h2', null, t('reportTitle') + ' · ' + (S.khata === 'all' ? t('bothTotal') : khName(S.khata))),
+        h('button', { class: 'btn sm', onclick: () => {
+          const lines = [[C.BUSINESS_NAME + ' ' + t('reportTitle'), monthLabel(S.month), S.khata === 'all' ? t('bothTotal') : khName(S.khata)]];
+          sections.forEach(([name, T]) => { lines.push([]); lines.push([name]); lines.push(T.head); T.rows.forEach((r) => lines.push(r)); });
+          downloadRows('report_' + S.month + (S.khata === 'all' ? '' : '_khata' + S.khata) + '.csv', lines);
+        } }, '⇩ Excel')),
+      sections.map(([name, T]) => h('section', { class: 'card' }, h('h3', null, name), table(T)))
+    ];
+  }
+  function downloadRows(name, lines) {
+    const esc = (v) => { const s = v == null ? '' : String(v).replace(/[₹−]/g, (m) => (m === '−' ? '-' : '')); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = '\ufeff' + lines.map((r) => r.map(esc).join(',')).join('\n');
+    if (window.AndroidApp && window.AndroidApp.saveFile) { window.AndroidApp.saveFile(name, 'text/csv', csv); return; }
+    const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
   // ---------- KHARCHA ----------
   async function screenKharcha() {
     const [a, b] = monthRange(S.month);
@@ -389,8 +464,8 @@
     switch (f.type) {
       case 'date': input = h('input', { id, type: 'date', value: v || today() }); return [lbl(t(f.label || 'date')), input];
       case 'khata': {
-        const ks = S.m.khatas.filter((k) => k.active);
-        const def = v != null ? v : (S.profile.khata_id || (ks.length === 1 ? ks[0].id : null));
+        const ks = S.m.khatas.filter((k) => k.active && (!S.profile.khata_id || k.id === S.profile.khata_id));
+        const def = v != null ? v : (S.profile.khata_id || (S.khata !== 'all' ? Number(S.khata) : null) || (ks.length === 1 ? ks[0].id : null));
         input = h('select', { id, required: f.required }, opts(ks, (k) => k.name, f.allowAll ? t('common') : null));
         if (def != null) input.value = def;
         return [lbl(t('khata')), input];
@@ -467,8 +542,8 @@
   }
 
   async function kharchiForm() {
-    const ks = S.m.khatas.filter((k) => k.active);
-    let kh = S.profile.khata_id || (ks[0] && ks[0].id);
+    const ks = S.m.khatas.filter((k) => k.active && (!S.profile.khata_id || k.id === S.profile.khata_id));
+    let kh = S.profile.khata_id || (S.khata !== 'all' ? Number(S.khata) : null) || (ks[0] && ks[0].id);
     const date = h('input', { id: 'kdate', type: 'date', value: lastSunday() });
     const khSel = h('select', { id: 'kkh', onchange: () => { kh = Number(khSel.value); draw(); } }, ks.map((k) => h('option', { value: k.id }, k.name)));
     if (kh) khSel.value = kh;
@@ -506,13 +581,13 @@
   // one saved entry, as a row
   function summary(table, r) {
     switch (table) {
-      case 'orders': return dName(r.design_id) + ' · ' + count(r.qty) + ' ' + t('pcs');
+      case 'orders': return khName(r.khata_id) + ' · ' + dName(r.design_id) + ' · ' + count(r.qty) + ' ' + t('pcs');
       case 'fabric_in': return [khName(r.khata_id), r.color, r.taka ? r.taka + ' ' + t('taka') : null, r.meter ? r.meter + ' ' + t('meter') : null, r.design_id ? dName(r.design_id) : null].filter(Boolean).join(' · ');
-      case 'cutting': return dName(r.design_id) + (r.size ? ' (' + r.size + ')' : '') + ' · ' + count(r.pcs) + ' ' + t('pcs');
-      case 'work_issue': case 'work_receive': return kName(r.karigar_id) + ' · ' + dName(r.design_id) + (r.size ? ' (' + r.size + ')' : '') + ' · ' + count(r.pcs) + ' ' + t('pcs');
-      case 'dispatch': return dName(r.design_id) + ' · ' + count(r.pcs) + ' ' + t('pcs') + (r.potla ? ' · ' + r.potla + ' ' + t('potla') : '');
-      case 'payments_in': return money(r.amount) + (r.mode ? ' · ' + r.mode : '');
-      case 'kharchi': return kName(r.karigar_id) + ' · ' + money(r.amount);
+      case 'cutting': return khName(r.khata_id) + ' · ' + dName(r.design_id) + (r.size ? ' (' + r.size + ')' : '') + ' · ' + count(r.pcs) + ' ' + t('pcs');
+      case 'work_issue': case 'work_receive': return khName(r.khata_id) + ' · ' + kName(r.karigar_id) + ' · ' + dName(r.design_id) + (r.size ? ' (' + r.size + ')' : '') + ' · ' + count(r.pcs) + ' ' + t('pcs');
+      case 'dispatch': return khName(r.khata_id) + ' · ' + dName(r.design_id) + ' · ' + count(r.pcs) + ' ' + t('pcs') + (r.potla ? ' · ' + r.potla + ' ' + t('potla') : '');
+      case 'payments_in': return khName(r.khata_id) + ' · ' + money(r.amount) + (r.mode ? ' · ' + r.mode : '');
+      case 'kharchi': return khName(r.khata_id) + ' · ' + kName(r.karigar_id) + ' · ' + money(r.amount);
       case 'salary_paid': return kName(r.karigar_id) + ' · ' + money(r.amount) + ' · ' + r.month;
       case 'expenses': return catName(r.category_id) + ' · ' + money(r.amount) + ' · ' + khName(r.khata_id);
       case 'tasks': return r.title + (r.done ? ' ✓' : '');
@@ -540,7 +615,7 @@
     S.listTable = S.listTable && tables.includes(S.listTable) ? S.listTable : 'work_receive';
     const [a, b] = monthRange(S.month);
     const dateCol = S.listTable === 'tasks' ? 'created_at' : 'date';
-    const rows = await q(sb.from(S.listTable).select('*').gte(dateCol, a).lt(dateCol, b).order('created_at', { ascending: false }).limit(500));
+    const rows = await q((S.listTable === 'salary_paid' || S.listTable === 'tasks' ? (x) => x : khataFilter)(sb.from(S.listTable).select('*')).gte(dateCol, a).lt(dateCol, b).order('created_at', { ascending: false }).limit(500));
     return [
       S.tab === 'all' ? h('button', { class: 'btn ghost', onclick: () => go('entry') }, '‹ ' + t('back')) : null,
       h('h2', null, isOwner() ? t('allEntries') : t('tMine')),
@@ -672,6 +747,7 @@
     const cols = Object.keys(rows[0]);
     const esc = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = '\ufeff' + [cols.join(',')].concat(rows.map((r) => cols.map((c) => esc(r[c])).join(','))).join('\n');
+    if (window.AndroidApp && window.AndroidApp.saveFile) { window.AndroidApp.saveFile(name, 'text/csv', csv); return; }
     const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: name });
     document.body.appendChild(a); a.click(); a.remove();
   }
