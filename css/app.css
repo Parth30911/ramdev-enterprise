@@ -98,3 +98,4 @@ h3{font-size:15px;margin:2px 0}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid #F0ECE3;text-align:right}
 .tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
 .tbl th[scope=row],.tbl thead th:first-child{text-align:left;font-weight:600}
+.center-self{align-self:center!important;margin-top:4px}

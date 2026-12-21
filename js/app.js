@@ -83,6 +83,8 @@
       q(sb.from('expense_categories').select('*').order('sort'))
     ]);
     S.m.khatas = kh; S.m.karigars = ka; S.m.designs = de; S.m.cats = ca;
+    const bz = await sb.from('businesses').select('id,name').maybeSingle();
+    S.business = (bz.data && bz.data.name) || C.BUSINESS_NAME;
     if (isOwner()) {
       const p = await q(sb.from('profiles').select('*').order('created_at'));
       S.m.people = Object.fromEntries(p.map((x) => [x.id, x]));
@@ -103,38 +105,42 @@
     render();
   }
 
-  async function renderLogin(msg) {
+  function errText(code) { const k = 'e_' + code; return (I18N.en[k] ? t(k) : code); }
+  async function renderLogin(msg, signup) {
     const app = $('#app'); app.replaceChildren();
-    let firstRun = false;
-    try { const r = await sb.rpc('owner_exists'); firstRun = r.data === false; } catch (e) { /* offline */ }
-    const user = h('input', { id: 'lu', autocomplete: 'username', autocapitalize: 'none', required: true });
-    const pass = h('input', { id: 'lp', type: 'password', autocomplete: firstRun ? 'new-password' : 'current-password', required: true, minlength: 6 });
-    const name = h('input', { id: 'ln', required: true });
+    const inp = (id, attrs) => h('input', Object.assign({ id, required: true }, attrs || {}));
+    const user = inp('lu', { autocomplete: 'username', autocapitalize: 'none', minlength: 3 });
+    const pass = inp('lp', { type: 'password', autocomplete: signup ? 'new-password' : 'current-password', minlength: 6 });
+    const biz = inp('lb'), name = inp('ln'), code = inp('lc', { autocapitalize: 'characters' });
     const err = h('p', { class: 'err', role: 'alert' }, msg || '');
-    const btn = h('button', { class: 'btn primary big', type: 'submit' }, firstRun ? t('createOwner') : t('login'));
+    const btn = h('button', { class: 'btn primary big', type: 'submit' }, signup ? t('createAccount') : t('login'));
     const form = h('form', { class: 'card login', onsubmit: async (e) => {
       e.preventDefault(); err.textContent = ''; btn.disabled = true;
       const u = user.value.trim().toLowerCase();
       try {
-        if (firstRun) {
-          const r = await sb.functions.invoke('users', { body: { action: 'bootstrap', username: u, password: pass.value, name: name.value } });
-          if (r.error || (r.data && r.data.error)) throw new Error((r.data && r.data.error) || r.error.message);
+        if (signup) {
+          const r = await sb.functions.invoke('users', { body: { action: 'signup', business: biz.value, name: name.value, username: u, password: pass.value, code: code.value.trim().toUpperCase() } });
+          let ecode = r.data && r.data.error;
+          if (!ecode && r.error) { try { ecode = (await r.error.context.json()).error; } catch (x) { ecode = 'net'; } }
+          if (ecode) throw new Error(errText(ecode));
         }
         const { error } = await sb.auth.signInWithPassword({ email: u + '@' + C.LOGIN_DOMAIN, password: pass.value });
         if (error) throw new Error(t('badLogin'));
         start();
       } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
     } },
-      h('div', { class: 'brand' }, C.BUSINESS_NAME),
-      firstRun ? h('p', { class: 'muted' }, t('firstRunHelp')) : null,
-      firstRun ? h('label', { for: 'ln' }, t('yourName')) : null, firstRun ? name : null,
+      h('div', { class: 'brand' }, signup ? t('newClient') : C.BUSINESS_NAME),
+      signup ? h('p', { class: 'muted small' }, t('signupHelp')) : null,
+      signup ? [h('label', { for: 'lb' }, t('businessName')), biz, h('label', { for: 'ln' }, t('yourName')), name] : null,
       h('label', { for: 'lu' }, t('username')), user,
       h('label', { for: 'lp' }, t('password')), pass,
+      signup ? [h('label', { for: 'lc' }, t('signupCode')), code] : null,
       err, btn,
+      h('button', { type: 'button', class: 'btn ghost center-self', onclick: () => renderLogin('', !signup) }, signup ? t('haveAccount') : t('newClientLink')),
       langSwitch()
     );
     app.appendChild(h('div', { class: 'login-wrap' }, form));
-    user.focus();
+    (signup ? biz : user).focus();
   }
 
   function langSwitch() {
@@ -156,7 +162,7 @@
     const showKhata = isOwner() && ['home', 'orders', 'karigar', 'kharcha', 'report', 'all'].includes(S.tab);
     return h('header', { class: 'top' },
       h('div', { class: 'row' },
-        h('div', null, h('div', { class: 'brand' }, C.BUSINESS_NAME),
+        h('div', null, h('div', { class: 'brand' }, S.business),
           h('div', { class: 'sub' }, S.profile.name + ' · ' + t('role_' + S.profile.role))),
         isOwner() ? h('button', { class: 'icon', 'aria-label': t('tSettings'), onclick: () => go('settings') }, '⚙') : null),
       showMonth ? h('div', { class: 'row gap' },
@@ -324,7 +330,7 @@
   function slip(k) {
     const kar = byId(S.m.karigars, k.id) || {};
     const lines = Object.values(k.lines);
-    const text = [C.BUSINESS_NAME, t('slip') + ' · ' + monthLabel(S.month), k.name, '']
+    const text = [S.business, t('slip') + ' · ' + monthLabel(S.month), k.name, '']
       .concat(lines.map((l) => dName(l.design) + ': ' + l.pcs + ' × ₹' + num(l.rate) + ' = ' + money(l.pcs * l.rate)))
       .concat(['', t('grossPay') + ': ' + money(k.gross), t('kharchiGiven') + ': − ' + money(k.kh)])
       .concat(k.paid ? [t('alreadyPaid') + ': − ' + money(k.paid)] : [])
@@ -410,7 +416,7 @@
     return [
       h('div', { class: 'row' }, h('h2', null, t('reportTitle') + ' · ' + (S.khata === 'all' ? t('bothTotal') : khName(S.khata))),
         h('button', { class: 'btn sm', onclick: () => {
-          const lines = [[C.BUSINESS_NAME + ' ' + t('reportTitle'), monthLabel(S.month), S.khata === 'all' ? t('bothTotal') : khName(S.khata)]];
+          const lines = [[S.business + ' ' + t('reportTitle'), monthLabel(S.month), S.khata === 'all' ? t('bothTotal') : khName(S.khata)]];
           sections.forEach(([name, T]) => { lines.push([]); lines.push([name]); lines.push(T.head); T.rows.forEach((r) => lines.push(r)); });
           downloadRows('report_' + S.month + (S.khata === 'all' ? '' : '_khata' + S.khata) + '.csv', lines);
         } }, '⇩ Excel')),
@@ -470,7 +476,12 @@
         if (def != null) input.value = def;
         return [lbl(t('khata')), input];
       }
-      case 'karigar': input = h('select', { id, required: f.required }, opts(S.m.karigars.filter((k) => k.active || String(k.id) === String(v)), (k) => k.name + ' · ' + khName(k.khata_id))); return [lbl(t('karigar')), input];
+      case 'karigar': {
+        const list = S.m.karigars.filter((k) => (k.active || String(k.id) === String(v)) && (!S.profile.khata_id || k.khata_id === S.profile.khata_id));
+        input = h('select', { id, required: f.required }, opts(list, (k) => k.name));
+        [...input.options].forEach((o) => { const k = byId(list, o.value); if (k) o.dataset.kh = k.khata_id; });
+        return [lbl(t('karigar')), input];
+      }
       case 'design': input = h('select', { id, required: f.required }, opts(S.m.designs.filter((d) => d.active || String(d.id) === String(v)), (d) => d.code + ' · ' + d.name, f.required ? null : '—')); return [lbl(t('design')), input];
       case 'category': input = h('select', { id, required: f.required }, opts(S.m.cats.filter((c) => c.active || String(c.id) === String(v)), (c) => c.name)); return [lbl(t('category')), input];
       case 'number': case 'money': input = h('input', { id, type: 'number', inputmode: 'decimal', min: '0', step: f.step || (f.type === 'money' ? '0.01' : '1'), required: f.required, value: v != null ? v : '' }); return [lbl(t(f.label)), input];
@@ -531,7 +542,15 @@
     S.keep = null;
     // picking a karigar fills in his khata
     const kSel = form.querySelector('#f_karigar_id'), khSel = form.querySelector('#f_khata_id');
-    if (kSel && khSel) kSel.addEventListener('change', () => { const k = byId(S.m.karigars, kSel.value); if (k && k.khata_id) khSel.value = k.khata_id; });
+    if (kSel && khSel) {
+      // only the karigar of the chosen khata are offered
+      const filterK = () => {
+        [...kSel.options].forEach((o) => { if (o.value) o.hidden = !!khSel.value && o.dataset.kh !== khSel.value; });
+        if (kSel.selectedOptions[0] && kSel.selectedOptions[0].hidden) kSel.value = '';
+      };
+      khSel.addEventListener('change', filterK); filterK();
+      kSel.addEventListener('change', () => { const k = byId(S.m.karigars, kSel.value); if (k && k.khata_id) { khSel.value = k.khata_id; filterK(); } });
+    }
     const recent = await q(sb.from(f.table).select('*').order('created_at', { ascending: false }).limit(8));
     return [
       h('button', { class: 'btn ghost', onclick: () => go('entry') }, '‹ ' + t('back')),
@@ -634,6 +653,10 @@
       h('h2', null, t('tSettings')),
       h('section', { class: 'card' }, h('div', { class: 'muted small' }, t('language')), langSwitch()),
       items.map(([id, l]) => h('button', { class: 'card item', onclick: () => go('master', id) }, h('strong', null, l), h('span', null, '›'))),
+      isOwner() ? h('button', { class: 'card item', onclick: async () => {
+        const n = prompt(t('businessName'), S.business); if (!n || !n.trim()) return;
+        await q(sb.from('businesses').update({ name: n.trim() }).gt('id', 0)); S.business = n.trim(); toast(t('saved')); render();
+      } }, h('span', null, h('strong', null, t('businessName')), h('span', { class: 'muted small' }, S.business)), h('span', null, '✎')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('users') }, h('strong', null, t('s_users')), h('span', null, '›')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('export') }, h('strong', null, t('s_export')), h('span', null, '›')) : null,
       h('button', { class: 'card item', onclick: async () => {
@@ -643,7 +666,7 @@
         toast(error ? t('error') : t('saved'), !!error);
       } }, h('strong', null, t('myPassword')), h('span', null, '›')),
       h('button', { class: 'btn big', onclick: async () => { await sb.auth.signOut(); S.profile = null; renderLogin(); } }, t('logout')),
-      h('p', { class: 'muted small center' }, C.BUSINESS_NAME + ' · v1.0')
+      h('p', { class: 'muted small center' }, S.business + ' · v1.1')
     ];
   }
 
@@ -684,7 +707,9 @@
     await loadMasters();
     const call = async (body) => {
       const r = await sb.functions.invoke('users', { body });
-      if (r.error || (r.data && r.data.error)) { toast((r.data && r.data.error) || t('error'), true); return false; }
+      let ecode = r.data && r.data.error;
+      if (!ecode && r.error) { try { ecode = (await r.error.context.json()).error; } catch (x) { ecode = 'net'; } }
+      if (ecode) { toast(errText(ecode), true); return false; }
       return true;
     };
     const err = h('p', { class: 'err', role: 'alert' });
