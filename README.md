@@ -22,3 +22,14 @@ After a change, bump `?v=` in `index.html` so phones load the new files.
 Android APK: built by GitHub Actions from `android/` on every push to main, published at the `apk-latest` release. The APK opens the website, so web changes need no new APK.
 
 Designs & rates, karigar, expense types, khata and logins are edited inside the app (Settings).
+
+## Free plan safety (no cost)
+
+- **Nightly backup:** every night at 2:00 AM India time a `pg_cron` job (`ramdev-nightly-backup`) calls the
+  `backup` edge function with a secret kept in Vault (`backup_key`). It saves every table as gzip JSON in the
+  private storage bucket `backups`: `daily/` keeps 7 days, `monthly/` keeps the first backup of the last 12 months.
+  No app user can read this bucket; restore is done by the developer from the Supabase dashboard.
+- **Stay awake:** `.github/workflows/keepalive.yml` pings the database every 2 days so the free project does not pause.
+- **Space meter:** Settings shows the owner how much of the 500 MB data and 1 GB photo space is used.
+- **Photos** are shrunk in the browser to 1000 px, JPEG quality 0.6 (`shrink()` in `js/app.js`).
+- Monthly Excel download from Settings is still the copy that stays with the client.

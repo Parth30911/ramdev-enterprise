@@ -604,10 +604,10 @@
     return new Promise((res) => {
       const img = new Image();
       img.onload = () => {
-        const sc = Math.min(1, 1400 / Math.max(img.width, img.height));
+        const sc = Math.min(1, 1000 / Math.max(img.width, img.height)); // keeps photos small for the free plan
         const c = document.createElement('canvas'); c.width = img.width * sc; c.height = img.height * sc;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob((b) => res(b || file), 'image/jpeg', 0.75);
+        c.toBlob((b) => res(b && b.size < file.size ? b : file), 'image/jpeg', 0.6);
       };
       img.onerror = () => res(file);
       img.src = URL.createObjectURL(file);
@@ -752,6 +752,7 @@
       } }, h('span', null, h('strong', null, t('businessName')), h('span', { class: 'muted small' }, S.business)), h('span', null, '✎')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('users') }, h('strong', null, t('s_users')), h('span', null, '›')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('export') }, h('strong', null, t('s_export')), h('span', null, '›')) : null,
+      isOwner() ? storageCard() : null,
       h('button', { class: 'card item', onclick: async () => {
         const p = prompt(t('newPassword')); if (!p) return;
         if (p.length < 6) return toast(t('newPassword'), true);
@@ -759,8 +760,31 @@
         toast(error ? t('error') : t('saved'), !!error);
       } }, h('strong', null, t('myPassword')), h('span', null, '›')),
       h('button', { class: 'btn big', onclick: async () => { await sb.auth.signOut(); S.profile = null; renderLogin(); } }, t('logout')),
-      h('p', { class: 'muted small center' }, S.business + ' · v1.1')
+      h('p', { class: 'muted small center' }, S.business + ' · v1.3')
     ];
+  }
+
+  // Space used against the free plan (500 MB data, 1 GB photos + backups), filled in when it arrives.
+  function storageCard() {
+    const title = h('strong', null, t('s_storage'));
+    const box = h('section', { class: 'card' }, title, h('p', { class: 'muted small' }, t('loading')));
+    const MB = 1048576, mb = (b) => (b / MB).toFixed(b < 10 * MB ? 1 : 0) + ' MB';
+    const meter = (label, used, max) => {
+      const pc = Math.min(100, (used / max) * 100);
+      return h('div', { class: 'meter' + (pc >= 80 ? ' warn' : '') },
+        h('div', { class: 'row' }, h('span', null, label), h('span', { class: 'muted small' }, mb(used) + ' / ' + (max >= 1024 * MB ? '1 GB' : mb(max)))),
+        h('div', { class: 'bar' }, h('i', { class: 'a', style: 'width:' + Math.max(pc, 1).toFixed(1) + '%' })));
+    };
+    sb.rpc('usage_stats').then(({ data, error }) => {
+      if (error || !data) return box.replaceChildren(title, h('p', { class: 'muted small' }, t('error')));
+      const full = data.db_bytes >= 400 * MB || data.files_bytes >= 820 * MB;
+      box.replaceChildren(...[title,
+        meter(t('st_data'), data.db_bytes, 500 * MB),
+        meter(t('st_files'), data.files_bytes, 1024 * MB),
+        h('p', { class: 'muted small' }, data.last_backup ? t('st_lastBackup') + ': ' + data.last_backup : t('st_noBackup')),
+        full ? h('p', { class: 'err' }, t('st_warn')) : null].filter(Boolean));
+    });
+    return box;
   }
 
   async function screenMaster() {

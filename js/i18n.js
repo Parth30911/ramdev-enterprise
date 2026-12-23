@@ -43,7 +43,7 @@ window.I18N = {
     vepari_rate: 'Vepari rate', karigar_rate: 'Karigar rate', rateNote: 'Rate is saved with every entry, so changing it later does not change old bills.',
     kharchiHelp: 'Tick the karigar who took kharchi. Change the amount if needed.', noKarigar: 'No karigar in this khata. Add them in Settings.',
     confirmDelete: 'Delete this entry?',
-    language: 'Language', s_designs: 'Designs & rates', s_karigars: 'Karigar', s_cats: 'Expense types', s_khatas: 'Khata', s_users: 'Logins (helper, master)', s_export: 'Download Excel',
+    language: 'Language', s_designs: 'Designs & rates', s_karigars: 'Karigar', s_cats: 'Expense types', s_khatas: 'Khata', s_users: 'Logins (helper, master)', s_export: 'Download Excel', s_storage: 'Space (free plan)', st_data: 'Entries data', st_files: 'Photos + backup', st_lastBackup: 'Last automatic backup', st_noBackup: 'Automatic backup runs every night at 2 AM', st_warn: 'Space is nearly full. Download Excel and tell your app maker.',
     addUser: 'New login', usersHelp: 'Helpers and masters see only the entries they made. The owner sees everything.',
     resetPass: 'New password', myPassword: 'Change my password', newPassword: 'Type the new password (min 6)', disable: 'Switch off', enable: 'Switch on',
     exportHelp: 'Downloads a file that opens in Excel.', which: 'Which entries', allMonths: 'All months (not just this one)', downloadExcel: 'Download'
@@ -90,7 +90,7 @@ window.I18N = {
     vepari_rate: 'वेपारी रेट', karigar_rate: 'कारीगर रेट', rateNote: 'रेट हर एंट्री के साथ सेव होता है, बाद में बदलने से पुराना हिसाब नहीं बदलेगा।',
     kharchiHelp: 'जिन कारीगरों ने खर्ची ली उन पर टिक करें। रकम बदलनी हो तो बदलें।', noKarigar: 'इस खाते में कोई कारीगर नहीं। सेटिंग में जोड़ें।',
     confirmDelete: 'यह एंट्री डिलीट करें?',
-    language: 'भाषा', s_designs: 'डिज़ाइन और रेट', s_karigars: 'कारीगर', s_cats: 'खर्चे के प्रकार', s_khatas: 'खाते', s_users: 'लॉगिन (हेल्पर, मास्टर)', s_export: 'Excel डाउनलोड',
+    language: 'भाषा', s_designs: 'डिज़ाइन और रेट', s_karigars: 'कारीगर', s_cats: 'खर्चे के प्रकार', s_khatas: 'खाते', s_users: 'लॉगिन (हेल्पर, मास्टर)', s_export: 'Excel डाउनलोड', s_storage: 'जगह (फ्री प्लान)', st_data: 'एंट्री का डेटा', st_files: 'फोटो + बैकअप', st_lastBackup: 'आखिरी ऑटो बैकअप', st_noBackup: 'ऑटो बैकअप हर रात 2 बजे होता है', st_warn: 'जगह लगभग भर गई है। Excel डाउनलोड करें और ऐप बनाने वाले को बताएं।',
     addUser: 'नया लॉगिन', usersHelp: 'हेल्पर और मास्टर सिर्फ अपनी डाली एंट्री देखेंगे। मालिक सब देखेगा।',
     resetPass: 'नया पासवर्ड', myPassword: 'मेरा पासवर्ड बदलें', newPassword: 'नया पासवर्ड लिखें (कम से कम 6)', disable: 'बंद करें', enable: 'चालू करें',
     exportHelp: 'Excel में खुलने वाली फ़ाइल डाउनलोड होगी।', which: 'कौन सी एंट्री', allMonths: 'सारे महीने (सिर्फ यह नहीं)', downloadExcel: 'डाउनलोड'
@@ -137,7 +137,7 @@ window.I18N = {
     vepari_rate: 'વેપારી રેટ', karigar_rate: 'કારીગર રેટ', rateNote: 'રેટ દરેક એન્ટ્રી સાથે સેવ થાય છે, પછી બદલવાથી જૂનો હિસાબ નહીં બદલાય.',
     kharchiHelp: 'જે કારીગરે ખર્ચી લીધી તેના પર ટિક કરો. રકમ બદલવી હોય તો બદલો.', noKarigar: 'આ ખાતામાં કોઈ કારીગર નથી. સેટિંગમાં ઉમેરો.',
     confirmDelete: 'આ એન્ટ્રી ડિલીટ કરવી?',
-    language: 'ભાષા', s_designs: 'ડિઝાઇન અને રેટ', s_karigars: 'કારીગર', s_cats: 'ખર્ચાના પ્રકાર', s_khatas: 'ખાતા', s_users: 'લૉગિન (હેલ્પર, માસ્ટર)', s_export: 'Excel ડાઉનલોડ',
+    language: 'ભાષા', s_designs: 'ડિઝાઇન અને રેટ', s_karigars: 'કારીગર', s_cats: 'ખર્ચાના પ્રકાર', s_khatas: 'ખાતા', s_users: 'લૉગિન (હેલ્પર, માસ્ટર)', s_export: 'Excel ડાઉનલોડ', s_storage: 'જગ્યા (ફ્રી પ્લાન)', st_data: 'એન્ટ્રીનો ડેટા', st_files: 'ફોટો + બેકઅપ', st_lastBackup: 'છેલ્લો ઓટો બેકઅપ', st_noBackup: 'ઓટો બેકઅપ દરરોજ રાત્રે 2 વાગે થાય છે', st_warn: 'જગ્યા લગભગ ભરાઈ ગઈ છે. Excel ડાઉનલોડ કરો અને એપ બનાવનારને જણાવો.',
     addUser: 'નવું લૉગિન', usersHelp: 'હેલ્પર અને માસ્ટર ફક્ત પોતાની એન્ટ્રી જોશે. માલિક બધું જોશે.',
     resetPass: 'નવો પાસવર્ડ', myPassword: 'મારો પાસવર્ડ બદલો', newPassword: 'નવો પાસવર્ડ લખો (ઓછામાં ઓછા 6)', disable: 'બંધ કરો', enable: 'ચાલુ કરો',
     exportHelp: 'Excel માં ખૂલે તેવી ફાઇલ ડાઉનલોડ થશે.', which: 'કઈ એન્ટ્રી', allMonths: 'બધા મહિના (ફક્ત આ નહીં)', downloadExcel: 'ડાઉનલોડ'

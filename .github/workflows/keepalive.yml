@@ -1,0 +1,33 @@
+# Free Supabase projects pause after 7 days with no use. This pings the database every 2 days
+# with the same public key the app uses, so the app stays awake even in a holiday week.
+# On the 1st of each month it also commits a date file, because GitHub switches off schedules
+# in a repository that has had no commits for 60 days.
+name: Keep database awake
+on:
+  schedule:
+    - cron: '15 4 */2 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping database
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" js/config.js | head -1)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" js/config.js | head -1)
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/khatas?select=id&limit=1" -H "apikey: $KEY")
+          echo "status $code"
+          test "$code" = "200"
+      - name: Monthly date file
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u +%F > .github/keepalive.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive.txt
+            git commit -m "Keep schedule on: $(date -u +%F)" && git push
+          fi

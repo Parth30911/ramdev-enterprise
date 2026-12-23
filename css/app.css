@@ -113,3 +113,5 @@ h3{font-size:15px;margin:2px 0}
   .card{border:0;padding:6px 0;break-inside:avoid}
   .tblwrap{overflow:visible}.tbl{white-space:normal;font-size:11px}
 }
+
+.meter{margin:10px 0}.meter .row{margin-bottom:6px;font-size:14px}.meter.warn .bar i.a{background:#C0392B}
