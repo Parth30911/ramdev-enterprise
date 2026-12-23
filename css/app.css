@@ -100,6 +100,8 @@ h3{font-size:15px;margin:2px 0}
 .tbl th[scope=row],.tbl thead th:first-child{text-align:left;font-weight:600}
 .center-self{align-self:center!important;margin-top:4px}
 .tbl td.wrap{white-space:normal;min-width:180px;text-align:left}
+.tbl.entries thead th:nth-child(2){text-align:left}
+.tbl td.wrap small.by{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .form.range{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:end}
 .form.range>*{min-width:0}.form.range input{min-width:0;padding:0 8px}.form.range label{grid-row:1}.form.range button{grid-column:1/-1}
 .print-title{display:none}

@@ -454,11 +454,17 @@
     const sections = buildSections(D);
     const full = S.rp.full ? ENTRY_TABLES.filter((tb) => D[tb].length).map((tb) => [t('f_' + tb) + ' (' + D[tb].length + ')', entryTable(tb, D[tb])]) : [];
     const kLabel = S.khata === 'all' ? t('bothTotal') : khName(S.khata);
-    const table = (T) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
+    // On screen an entry list shows 3 columns: the person who entered it goes under the details (Excel keeps 4 columns).
+    const table = (T0) => {
+      const T = T0.id && ENTRY_TABLES.includes(T0.id) ? { ...T0, head: T0.head.slice(0, 3), fmt: T0.fmt.slice(0, 3),
+        rows: T0.rows.map((r) => [r[0], r[3] ? [r[1], h('small', { class: 'by' }, r[3])] : r[1], r[2]]) } : T0;
+      return tableEl(T);
+    };
+    const tableEl = (T) => h('div', { class: 'tblwrap' }, h('table', { class: T.id && ENTRY_TABLES.includes(T.id) ? 'tbl entries' : 'tbl' },
       h('thead', null, h('tr', null, T.head.map((x) => h('th', { scope: 'col' }, x)))),
       h('tbody', null, T.rows.length ? T.rows.map((r, ri) => h('tr', null, r.map((c, i) => {
         const f = T.rowFmt ? (i === 0 ? 't' : T.rowFmt[ri]) : T.fmt[i];
-        const txt = c == null ? '' : fmtCell(c, f);
+        const txt = c == null ? '' : Array.isArray(c) ? c : fmtCell(c, f);
         return i === 0 ? h('th', { scope: 'row' }, txt) : h('td', { class: T.id && ENTRY_TABLES.includes(T.id) && i === 1 ? 'wrap' : null }, txt);
       }))) : h('tr', null, h('td', { colspan: T.head.length }, t('nothingYet'))))));
 
