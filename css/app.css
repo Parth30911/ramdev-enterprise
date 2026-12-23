@@ -38,11 +38,11 @@ main .chips button.on{background:var(--brand);color:#fff;border-color:var(--bran
 .stat,.mini{display:flex;flex-direction:column;gap:2px}
 .stat .v{font-size:17px;font-weight:700}
 .mini .v{font-size:17px;font-weight:700}
-.tile{text-align:left;cursor:pointer;gap:4px;min-height:92px;color:var(--ink)}
+.tile{text-align:start;cursor:pointer;gap:4px;min-height:92px;color:var(--ink)}
 .tile .v{font-size:21px;font-weight:700}
 .tile.entry{min-height:100px}
 .tile .ic{font-size:22px;color:var(--brand);font-weight:700}
-.item{flex-direction:row;justify-content:space-between;align-items:center;text-align:left;cursor:pointer;color:var(--ink)}
+.item{flex-direction:row;justify-content:space-between;align-items:center;text-align:start;cursor:pointer;color:var(--ink)}
 .item>span:first-child{display:flex;flex-direction:column;gap:2px}
 .item .right{display:flex;flex-direction:column;align-items:flex-end}
 .line{display:flex;justify-content:space-between;gap:10px;font-size:15px}
@@ -95,12 +95,12 @@ main .chips button.on{background:var(--brand);color:#fff;border-color:var(--bran
 h3{font-size:15px;margin:2px 0}
 .tblwrap{overflow-x:auto;margin:0 -4px}
 .tbl{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}
-.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid #F0ECE3;text-align:right}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid #F0ECE3;text-align:end}
 .tbl thead th{color:var(--muted);font-weight:600;font-size:12px}
-.tbl th[scope=row],.tbl thead th:first-child{text-align:left;font-weight:600}
+.tbl th[scope=row],.tbl thead th:first-child{text-align:start;font-weight:600}
 .center-self{align-self:center!important;margin-top:4px}
-.tbl td.wrap{white-space:normal;min-width:180px;text-align:left}
-.tbl.entries thead th:nth-child(2){text-align:left}
+.tbl td.wrap{white-space:normal;min-width:180px;text-align:start}
+.tbl.entries thead th:nth-child(2){text-align:start}
 .tbl td.wrap small.by{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .form.range{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:end}
 .form.range>*{min-width:0}.form.range input{min-width:0;padding:0 8px}.form.range label{grid-row:1}.form.range button{grid-column:1/-1}
@@ -115,3 +115,8 @@ h3{font-size:15px;margin:2px 0}
 }
 
 .meter{margin:10px 0}.meter .row{margin-bottom:6px;font-size:14px}.meter.warn .bar i.a{background:#C0392B}
+
+/* Urdu: right-to-left, Naskh/Nastaliq fonts that phones already have */
+html[lang=ur] body{font-family:"Noto Naskh Arabic","Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Urdu Typesetting","Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.7}
+html[lang=ur] input,html[lang=ur] select{line-height:1.4}
+.num-ltr,input[type=number],input[type=date],input[type=tel]{unicode-bidi:plaintext}

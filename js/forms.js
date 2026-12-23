@@ -46,7 +46,7 @@ window.FORMS = [
     { name: 'photo_path', type: 'photo', label: 'photo' },
     { name: 'note', type: 'text', label: 'note' }
   ]},
-  { id: 'dispatch', table: 'dispatch', icon: '⇪', fields: [
+  { id: 'dispatch', table: 'dispatch', icon: '⇪', owner: true, fields: [
     { name: 'date', type: 'date' },
     { name: 'khata_id', type: 'khata', required: true },
     { name: 'design_id', type: 'design', required: true },
@@ -57,7 +57,7 @@ window.FORMS = [
     { name: 'note', type: 'text', label: 'note' }
   ]},
   { id: 'kharchi', table: 'kharchi', icon: '₹', special: 'kharchi_bulk' },
-  { id: 'expenses', table: 'expenses', icon: '₹', fields: [
+  { id: 'expenses', table: 'expenses', icon: '₹', owner: true, fields: [
     { name: 'date', type: 'date' },
     { name: 'khata_id', type: 'khata', required: true },
     { name: 'category_id', type: 'category', required: true },
@@ -65,7 +65,7 @@ window.FORMS = [
     { name: 'photo_path', type: 'photo', label: 'photo' },
     { name: 'note', type: 'text', label: 'note' }
   ]},
-  { id: 'orders', table: 'orders', icon: '✎', fields: [
+  { id: 'orders', table: 'orders', icon: '✎', owner: true, fields: [
     { name: 'date', type: 'date' },
     { name: 'khata_id', type: 'khata', required: true },
     { name: 'design_id', type: 'design', required: true },

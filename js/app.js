@@ -70,7 +70,7 @@
   function khataTasks(query) { return S.khata === 'all' ? query : query.or('khata_id.is.null,khata_id.eq.' + Number(S.khata)); }
   function setLang(l) {
     S.lang = l; localStorage.setItem('lang', l);
-    document.documentElement.lang = l === 'en' ? 'en' : l;
+    setDocLang();
     render();
   }
 
@@ -93,8 +93,13 @@
   }
 
   // ---------- auth ----------
+  // Urdu reads right to left; the whole layout mirrors with dir="rtl".
+  function setDocLang() {
+    document.documentElement.lang = S.lang;
+    document.documentElement.dir = S.lang === 'ur' ? 'rtl' : 'ltr';
+  }
   async function start() {
-    document.documentElement.lang = S.lang === 'en' ? 'en' : S.lang;
+    setDocLang();
     const { data } = await sb.auth.getSession();
     if (!data.session) return renderLogin();
     const prof = await sb.from('profiles').select('*').eq('id', data.session.user.id).maybeSingle();
@@ -145,7 +150,7 @@
 
   function langSwitch() {
     return h('div', { class: 'lang', role: 'group', 'aria-label': 'Language' },
-      [['hi', 'हिंदी'], ['gu', 'ગુજરાતી'], ['en', 'English']].map(([k, l]) =>
+      [['hi', 'हिंदी'], ['gu', 'ગુજરાતી'], ['ur', 'اردو'], ['en', 'English']].map(([k, l]) =>
         h('button', { type: 'button', class: S.lang === k ? 'on' : '', onclick: () => setLang(k) }, l)));
   }
 
@@ -153,7 +158,7 @@
   function tabs() {
     return isOwner()
       ? [['home', '⌂', t('tHome')], ['orders', '▤', t('tOrders')], ['karigar', '☺', t('tKarigar')], ['kharcha', '₹', t('tKharcha')], ['report', '▥', t('tReport')], ['entry', '+', t('tEntry')]]
-      : [['entry', '+', t('tEntry')], ['mine', '☰', t('tMine')], ['settings', '⚙', t('tSettings')]];
+      : [['entry', '+', t('tEntry')], ['korders', '▤', t('tOrders')], ['mine', '☰', t('tMine')], ['settings', '⚙', t('tSettings')]];
   }
   function go(tab, sub) { S.tab = tab; S.sub = sub || null; render(); window.scrollTo(0, 0); }
 
@@ -191,7 +196,7 @@
     const main = h('main', { class: 'main' }, h('div', { class: 'loading' }, t('loading')));
     app.replaceChildren(header(), main, nav());
     const screens = { report: screenReport, home: screenHome, orders: screenOrders, karigar: screenKarigar, kharcha: screenKharcha,
-      entry: screenEntry, form: screenForm, mine: screenList, all: screenList, settings: screenSettings, master: screenMaster, users: screenUsers, export: screenExport };
+      entry: screenEntry, korders: screenHelperOrders, form: screenForm, mine: screenList, all: screenList, settings: screenSettings, master: screenMaster, users: screenUsers, export: screenExport };
     try {
       const content = await (screens[S.tab] || screenEntry)();
       main.replaceChildren(...[].concat(content).flat(Infinity).filter((x) => x instanceof Node));
@@ -255,6 +260,24 @@
   }
 
   // ---------- ORDERS & GODOWN ----------
+  // Helper / master: orders of their own khata, only to look at (pieces only, no money). Owner adds and changes orders.
+  async function screenHelperOrders() {
+    const data = await q(sb.rpc('my_khata_orders'));
+    const st = data.status || [], od = data.orders || [];
+    return [
+      h('h2', null, t('ordersTitle')),
+      h('p', { class: 'muted small' }, t('viewOnly')),
+      st.length ? st.map((s) => h('section', { class: 'card' }, h('strong', null, s.code + ' · ' + s.name),
+        h('div', { class: 'grid4' }, mini(s.ordered, t('ordered')), mini(s.cut, t('cutTotal')), mini(s.made, t('madeTotal')),
+          mini(Math.max(0, s.ordered - s.made), t('toMake')))))
+        : h('p', { class: 'muted' }, t('noOrdersView')),
+      od.length ? h('h3', null, t('orderList')) : null,
+      od.map((o) => h('div', { class: 'card entryrow' }, h('div', null,
+        h('div', null, o.code + ' · ' + o.name + ' · ' + count(o.qty) + ' ' + t('pcs')),
+        h('div', { class: 'muted small' }, [o.date, o.khata, o.note].filter(Boolean).join(' · ')))))
+    ];
+  }
+
   async function screenOrders() {
     const [a, b] = monthRange(S.month);
     const [status, disp, dispAll, pays] = await Promise.all([
@@ -753,14 +776,14 @@
       isOwner() ? h('button', { class: 'card item', onclick: () => go('users') }, h('strong', null, t('s_users')), h('span', null, '›')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('export') }, h('strong', null, t('s_export')), h('span', null, '›')) : null,
       isOwner() ? storageCard() : null,
-      h('button', { class: 'card item', onclick: async () => {
+      isOwner() ? h('button', { class: 'card item', onclick: async () => {
         const p = prompt(t('newPassword')); if (!p) return;
         if (p.length < 6) return toast(t('newPassword'), true);
         const { error } = await sb.auth.updateUser({ password: p });
         toast(error ? t('error') : t('saved'), !!error);
-      } }, h('strong', null, t('myPassword')), h('span', null, '›')),
+      } }, h('strong', null, t('myPassword')), h('span', null, '›')) : null,
       h('button', { class: 'btn big', onclick: async () => { await sb.auth.signOut(); S.profile = null; renderLogin(); } }, t('logout')),
-      h('p', { class: 'muted small center' }, S.business + ' · v1.3')
+      h('p', { class: 'muted small center' }, S.business + ' · v1.5')
     ];
   }
 

@@ -23,6 +23,14 @@ Android APK: built by GitHub Actions from `android/` on every push to main, publ
 
 Designs & rates, karigar, expense types, khata and logins are edited inside the app (Settings).
 
+## Who can do what
+
+- **Owner (malik):** everything. Only the owner adds orders, dispatch, expenses/bills and vepari payments, sees money, and changes passwords.
+- **Helper / master:** karigar ko diya, karigar se jama, cutting, kapda aaya, weekly kharchi, tasks, only in their own khata.
+  They see orders of their khata read-only (pieces, no money) and only their own entries. No "change my password":
+  the owner sets a new one from Settings > Logins. These limits are also enforced in the database (RLS).
+- **Languages:** Hindi, Gujarati, Urdu (right to left) and English, chosen on the login page or in Settings, saved per phone.
+
 ## Free plan safety (no cost)
 
 - **Nightly backup:** every night at 2:00 AM India time a `pg_cron` job (`ramdev-nightly-backup`) calls the

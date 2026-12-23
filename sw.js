@@ -1,5 +1,5 @@
 // Network first, so updates show at once; cached copy only when offline.
-const CACHE = 'ramdev-v6';
+const CACHE = 'ramdev-v8';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
