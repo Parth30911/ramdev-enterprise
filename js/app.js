@@ -103,10 +103,12 @@
     const { data } = await sb.auth.getSession();
     if (!data.session) return renderLogin();
     const prof = await sb.from('profiles').select('*').eq('id', data.session.user.id).maybeSingle();
-    if (!prof.data || !prof.data.active) { await sb.auth.signOut(); return renderLogin(t('noAccess')); }
-    S.profile = prof.data;
+    // a switched-off login, or a client that the app maker switched off, cannot get in
+    const st = await sb.rpc('my_status');
+    if (!prof.data || !prof.data.active || !st.data || !st.data.active) { await sb.auth.signOut(); return renderLogin(st.data && !st.data.business_active ? t('bizOff') : t('noAccess')); }
+    S.profile = prof.data; S.superAdmin = !!st.data.super_admin;
     try { await loadMasters(); } catch (e) { return; }
-    S.tab = isOwner() ? 'home' : 'entry';
+    S.tab = S.superAdmin ? 'admin' : isOwner() ? 'home' : 'entry';
     render();
   }
 
@@ -200,7 +202,7 @@
     const main = h('main', { class: 'main' }, h('div', { class: 'loading' }, t('loading')));
     app.replaceChildren(header(), main, nav());
     const screens = { report: screenReport, home: screenHome, orders: screenOrders, karigar: screenKarigar, kharcha: screenKharcha,
-      entry: screenEntry, korders: screenHelperOrders, form: screenForm, mine: screenList, all: screenList, settings: screenSettings, master: screenMaster, users: screenUsers, export: screenExport };
+      entry: screenEntry, korders: screenHelperOrders, admin: screenAdmin, form: screenForm, mine: screenList, all: screenList, settings: screenSettings, master: screenMaster, users: screenUsers, export: screenExport };
     try {
       const content = await (screens[S.tab] || screenEntry)();
       main.replaceChildren(...[].concat(content).flat(Infinity).filter((x) => x instanceof Node));
@@ -804,6 +806,7 @@
       } }, h('span', null, h('strong', null, t('businessName')), h('span', { class: 'muted small' }, S.business)), h('span', null, '✎')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('users') }, h('strong', null, t('s_users')), h('span', null, '›')) : null,
       isOwner() ? h('button', { class: 'card item', onclick: () => go('export') }, h('strong', null, t('s_export')), h('span', null, '›')) : null,
+      S.superAdmin ? h('button', { class: 'card item', onclick: () => go('admin') }, h('strong', null, t('s_admin')), h('span', null, '›')) : null,
       isOwner() ? storageCard() : null,
       isOwner() ? h('button', { class: 'card item', onclick: async () => {
         const p = prompt(t('newPassword')); if (!p) return;
@@ -812,7 +815,52 @@
         toast(error ? t('error') : t('saved'), !!error);
       } }, h('strong', null, t('myPassword')), h('span', null, '›')) : null,
       h('button', { class: 'btn big', onclick: async () => { await sb.auth.signOut(); S.profile = null; renderLogin(); } }, t('logout')),
-      h('p', { class: 'muted small center' }, S.business + ' · v1.6')
+      h('p', { class: 'muted small center' }, S.business + ' · v1.7')
+    ];
+  }
+
+  // ---------- ADMIN (app maker only): all clients, switch a client off / on, sign-up codes ----------
+  async function screenAdmin() {
+    if (!S.superAdmin) return screenSettings();
+    const d = await q(sb.rpc('admin_overview'));
+    const MB = 1048576, day = (x) => (x ? new Date(new Date(x).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10) : '');
+    const made = S.newCode; S.newCode = null;
+    const note = h('input', { id: 'cn', type: 'text', required: true });
+    const uses = h('input', { id: 'cu', type: 'number', min: 1, max: 100, value: 1 });
+    const codeForm = h('form', { class: 'card form', onsubmit: async (e) => {
+      e.preventDefault();
+      S.newCode = await q(sb.rpc('admin_new_code', { p_note: note.value, p_uses: Number(uses.value) || 1 })); render();
+    } }, h('strong', null, t('ad_newCode')), h('label', { for: 'cn' }, t('ad_codeFor')), note, h('label', { for: 'cu' }, t('ad_uses')), uses,
+      h('button', { class: 'btn primary', type: 'submit' }, t('ad_make')));
+    const client = (c) => h('section', { class: 'card' + (c.active ? '' : ' off') },
+      h('div', { class: 'row' }, h('strong', null, c.name), h('span', { class: 'pill' + (c.active ? ' on' : '') }, c.active ? t('ad_active') : t('ad_off'))),
+      h('div', { class: 'muted small' }, t('ad_owner') + ': ' + (c.owner_user || '—') + (c.owner_name ? ' (' + c.owner_name + ')' : '') + ' · ' + t('ad_since') + ' ' + day(c.created_at)),
+      h('div', { class: 'grid4' }, mini(c.logins, t('ad_logins')), mini(c.karigars, t('ad_karigars')), mini(c.entries, t('ad_entries')), mini(c.last30, t('ad_last30'))),
+      h('div', { class: 'muted small' }, (c.last_at ? t('ad_lastUsed') + ': ' + day(c.last_at) : t('ad_never')) + ' · ' + t('ad_photos') + ' ' + (c.photo_bytes / MB).toFixed(1) + ' MB'),
+      h('div', { class: 'row gap' }, h('button', { class: 'btn sm ' + (c.active ? 'danger' : 'primary'), onclick: async () => {
+        if (c.active && !confirm(t('ad_confirmOff'))) return;
+        await q(sb.rpc('admin_set_active', { p_business: c.id, p_on: !c.active })); toast(t('saved')); render();
+      } }, c.active ? t('ad_turnOff') : t('ad_turnOn'))));
+    return [
+      h('h2', null, t('ad_title')),
+      h('div', { class: 'grid2' },
+        h('section', { class: 'card' }, h('div', { class: 'muted small' }, t('ad_clients')), h('div', { class: 'v' }, count(d.clients.length)),
+          h('div', { class: 'muted small' }, d.clients.filter((c) => c.active).length + ' ' + t('ad_active'))),
+        h('section', { class: 'card' }, h('div', { class: 'muted small' }, t('ad_space')),
+          h('div', null, (d.db_bytes / MB).toFixed(0) + ' / 500 MB'), h('div', null, (d.files_bytes / MB).toFixed(1) + ' MB / 1 GB'))),
+      d.clients.map(client),
+      h('h2', null, t('ad_codes')),
+      made ? h('section', { class: 'card dark' }, h('div', { class: 'small' }, t('ad_codeMade')), h('div', { class: 'big' }, made),
+        h('button', { class: 'btn sm', onclick: async (e) => { try { await navigator.clipboard.writeText(made); e.target.textContent = t('copied'); } catch (x) { /* copy not allowed: code is on screen */ } } }, t('copy'))) : null,
+      codeForm,
+      // only codes that still work; used-up or stopped ones are just counted
+      d.codes.filter((c) => c.uses_left > 0).map((c) => h('div', { class: 'card entryrow' },
+        h('div', null, h('strong', null, c.code), h('div', { class: 'muted small' }, [c.note, c.uses_left + ' ' + t('ad_usesLeft'), day(c.created_at)].filter(Boolean).join(' · '))),
+        c.uses_left > 0 ? h('div', { class: 'acts' }, h('button', { class: 'btn sm danger', onclick: async () => {
+          await q(sb.rpc('admin_code_uses', { p_code: c.code, p_uses: 0 })); toast(t('saved')); render();
+        } }, t('ad_stopCode'))) : null)),
+      h('p', { class: 'muted small' }, d.codes.filter((c) => c.uses_left <= 0).length + ' ' + t('ad_oldCodes')),
+      h('button', { class: 'btn big', onclick: () => go('settings') }, t('tSettings'))
     ];
   }
 

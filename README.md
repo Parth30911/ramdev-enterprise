@@ -33,6 +33,15 @@ Designs & rates, karigar, expense types, khata and logins are edited inside the 
   Rate always comes from the design (re-read only if the design is changed), and each change records who and when (`updated_at`, `updated_by`).
 - **Languages:** Hindi, Gujarati, Urdu (right to left) and English, chosen on the login page or in Settings, saved per phone.
 
+## Admin (app maker)
+
+- Login `parthadmin` is a super admin (table `super_admins`). After login it opens **All clients**: each client with owner login,
+  logins, karigar, entries, last entry, photo space, and a **Switch client off / on** button. A switched-off client
+  (`businesses.active = false`) cannot read or write anything (checked in `my_business()`, `is_owner()`, `is_member()`).
+- **Sign-up codes**: make one code per new client (default 1 use), stop a code. Functions: `admin_overview`,
+  `admin_set_active`, `admin_new_code`, `admin_code_uses` (all refuse anyone who is not a super admin).
+- Test clients made by Claude are `hidden` and off.
+
 ## Free plan safety (no cost)
 
 - **Nightly backup:** every night at 2:00 AM India time a `pg_cron` job (`ramdev-nightly-backup`) calls the
