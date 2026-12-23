@@ -160,7 +160,11 @@
       ? [['home', '⌂', t('tHome')], ['orders', '▤', t('tOrders')], ['karigar', '☺', t('tKarigar')], ['kharcha', '₹', t('tKharcha')], ['report', '▥', t('tReport')], ['entry', '+', t('tEntry')]]
       : [['entry', '+', t('tEntry')], ['korders', '▤', t('tOrders')], ['mine', '☰', t('tMine')], ['settings', '⚙', t('tSettings')]];
   }
-  function go(tab, sub) { S.tab = tab; S.sub = sub || null; render(); window.scrollTo(0, 0); }
+  function go(tab, sub) {
+    // an edit stays open only for the form that the ✎ button just opened
+    if (tab === 'form' && S.edit && S.edit.fresh) S.edit.fresh = false; else S.edit = null;
+    S.tab = tab; S.sub = sub || null; render(); window.scrollTo(0, 0);
+  }
 
   function header() {
     const showMonth = ['home', 'orders', 'karigar', 'kharcha', 'mine', 'all'].includes(S.tab) || (S.tab === 'report' && S.rp.mode === 'month');
@@ -640,21 +644,31 @@
   async function screenForm() {
     const f = FORMS.find((x) => x.id === S.sub);
     if (!f) return screenEntry();
-    if (f.special === 'kharchi_bulk') return kharchiForm();
+    const ed = S.edit && S.edit.table === f.table ? S.edit : null; // changing an old entry
+    if (f.special === 'kharchi_bulk' && !ed) return kharchiForm();
+    const fields = ed && f.editFields ? f.editFields : f.fields;
     const err = h('p', { class: 'err', role: 'alert' });
-    const btn = h('button', { class: 'btn primary big', type: 'submit' }, t('save'));
+    const btn = h('button', { class: 'btn primary big', type: 'submit' }, ed ? t('saveChange') : t('save'));
+    const leaveEdit = () => { const back = ed.back || 'entry'; S.edit = null; go(back, back === 'form' ? f.id : null); };
     const form = h('form', { class: 'card form', onsubmit: async (e) => {
       e.preventDefault(); btn.disabled = true; err.textContent = '';
       try {
         const row = {};
-        for (const fd of f.fields) { const val = await readField(fd); if (val !== undefined) row[fd.name] = val; }
+        for (const fd of fields) { const val = await readField(fd); if (val !== undefined) row[fd.name] = val; }
+        if (ed) {
+          const done = await q(sb.from(f.table).update(row).eq('id', ed.row.id).select('id'));
+          if (!done.length) throw new Error(t('cantEdit'));
+          toast('✓ ' + t('saved')); return leaveEdit();
+        }
         await q(sb.from(f.table).insert(row));
         toast('✓ ' + t('saved'));
         // keep date/khata/karigar for the next quick entry
         const keep = {}; ['date', 'khata_id', 'karigar_id', 'design_id'].forEach((k) => { if (row[k] != null) keep[k] = row[k]; });
         S.keep = keep; render();
       } catch (ex) { err.textContent = ex.message || t('error'); btn.disabled = false; }
-    } }, f.fields.map((fd) => field(fd, S.keep || {})), err, btn);
+    } }, fields.map((fd) => field(fd, ed ? ed.row : (S.keep || {}))),
+      ed && ed.row.photo_path ? h('p', { class: 'muted small' }, t('photoKept')) : null, err, btn,
+      ed ? h('button', { class: 'btn', type: 'button', onclick: leaveEdit }, t('cancel')) : null);
     S.keep = null;
     // picking a karigar fills in his khata
     const kSel = form.querySelector('#f_karigar_id'), khSel = form.querySelector('#f_khata_id');
@@ -667,6 +681,7 @@
       khSel.addEventListener('change', filterK); filterK();
       kSel.addEventListener('change', () => { const k = byId(S.m.karigars, kSel.value); if (k && k.khata_id) { khSel.value = k.khata_id; filterK(); } });
     }
+    if (ed) return [h('button', { class: 'btn ghost', onclick: leaveEdit }, '‹ ' + t('back')), h('h2', null, t('editEntry') + ' · ' + t('f_' + f.id)), form];
     const recent = await q(sb.from(f.table).select('*').order('created_at', { ascending: false }).limit(8));
     return [
       h('button', { class: 'btn ghost', onclick: () => go('entry') }, '‹ ' + t('back')),
@@ -729,12 +744,26 @@
       default: return '';
     }
   }
+  // Owner can change any entry; helper / master only their own entry, on the same day (the database checks this too).
+  const todayIN = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  function canEdit(table, r) {
+    const f = FORMS.find((x) => x.table === table);
+    if (!f || (f.special && !f.editFields)) return false;
+    if (isOwner()) return true;
+    if (f.owner || r.created_by !== S.profile.id) return false;
+    return new Date(new Date(r.created_at).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10) === todayIN();
+  }
   function entryRow(table, r) {
     const who = isOwner() && S.m.people[r.created_by] ? S.m.people[r.created_by].name : null;
+    const f = FORMS.find((x) => x.table === table);
+    const changed = r.updated_at ? '✎ ' + t('changed') + (isOwner() && S.m.people[r.updated_by] ? ' (' + S.m.people[r.updated_by].name + ')' : '') : null;
     return h('div', { class: 'card entryrow' },
       h('div', null, h('div', null, summary(table, r)),
-        h('div', { class: 'muted small' }, [r.date || r.due_date, who, r.note, r.challan_no ? t('challan') + ' ' + r.challan_no : null].filter(Boolean).join(' · '))),
+        h('div', { class: 'muted small' }, [r.date || r.due_date, who, r.note, r.challan_no ? t('challan') + ' ' + r.challan_no : null, changed].filter(Boolean).join(' · '))),
       h('div', { class: 'acts' },
+        canEdit(table, r) ? h('button', { class: 'btn sm', 'aria-label': t('editEntry'), onclick: () => {
+          S.edit = { table, row: r, back: S.tab, fresh: true }; go('form', f.id);
+        } }, '✎ ' + t('edit')) : null,
         r.photo_path ? h('button', { class: 'btn sm', onclick: async () => {
           const s = await q(sb.storage.from('bills').createSignedUrl(r.photo_path, 300)); window.open(s.signedUrl, '_blank');
         } }, t('photo')) : null,
@@ -783,7 +812,7 @@
         toast(error ? t('error') : t('saved'), !!error);
       } }, h('strong', null, t('myPassword')), h('span', null, '›')) : null,
       h('button', { class: 'btn big', onclick: async () => { await sb.auth.signOut(); S.profile = null; renderLogin(); } }, t('logout')),
-      h('p', { class: 'muted small center' }, S.business + ' · v1.5')
+      h('p', { class: 'muted small center' }, S.business + ' · v1.6')
     ];
   }
 

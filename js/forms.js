@@ -56,7 +56,14 @@ window.FORMS = [
     { name: 'photo_path', type: 'photo', label: 'photo' },
     { name: 'note', type: 'text', label: 'note' }
   ]},
-  { id: 'kharchi', table: 'kharchi', icon: '₹', special: 'kharchi_bulk' },
+  // new kharchi is entered for all karigar at once; one kharchi entry is changed with these fields
+  { id: 'kharchi', table: 'kharchi', icon: '₹', special: 'kharchi_bulk', editFields: [
+    { name: 'date', type: 'date' },
+    { name: 'khata_id', type: 'khata', required: true },
+    { name: 'karigar_id', type: 'karigar', required: true },
+    { name: 'amount', type: 'money', label: 'amount', required: true },
+    { name: 'note', type: 'text', label: 'note' }
+  ]},
   { id: 'expenses', table: 'expenses', icon: '₹', owner: true, fields: [
     { name: 'date', type: 'date' },
     { name: 'khata_id', type: 'khata', required: true },

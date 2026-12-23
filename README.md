@@ -29,6 +29,8 @@ Designs & rates, karigar, expense types, khata and logins are edited inside the 
 - **Helper / master:** karigar ko diya, karigar se jama, cutting, kapda aaya, weekly kharchi, tasks, only in their own khata.
   They see orders of their khata read-only (pieces, no money) and only their own entries. No "change my password":
   the owner sets a new one from Settings > Logins. These limits are also enforced in the database (RLS).
+- **Changing an entry (✎):** the owner can change any entry; a helper / master only their own entry, on the day it was made.
+  Rate always comes from the design (re-read only if the design is changed), and each change records who and when (`updated_at`, `updated_by`).
 - **Languages:** Hindi, Gujarati, Urdu (right to left) and English, chosen on the login page or in Settings, saved per phone.
 
 ## Free plan safety (no cost)

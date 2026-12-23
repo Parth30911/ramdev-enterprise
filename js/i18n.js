@@ -46,7 +46,7 @@ window.I18N = {
     language: 'Language', s_designs: 'Designs & rates', s_karigars: 'Karigar', s_cats: 'Expense types', s_khatas: 'Khata', s_users: 'Logins (helper, master)', s_export: 'Download Excel', s_storage: 'Space (free plan)', st_data: 'Entries data', st_files: 'Photos + backup', st_lastBackup: 'Last automatic backup', st_noBackup: 'Automatic backup runs every night at 2 AM', st_warn: 'Space is nearly full. Download Excel and tell your app maker.',
     addUser: 'New login', usersHelp: 'Helpers and masters see only the entries they made. The owner sees everything.',
     resetPass: 'New password', myPassword: 'Change my password', newPassword: 'Type the new password (min 6)', disable: 'Switch off', enable: 'Switch on',
-    exportHelp: 'Downloads a file that opens in Excel.', which: 'Which entries', allMonths: 'All months (not just this one)', downloadExcel: 'Download', viewOnly: 'Only to see. The owner adds and changes orders.', noOrdersView: 'No orders yet.', orderList: 'Order list'
+    exportHelp: 'Downloads a file that opens in Excel.', which: 'Which entries', allMonths: 'All months (not just this one)', downloadExcel: 'Download', viewOnly: 'Only to see. The owner adds and changes orders.', noOrdersView: 'No orders yet.', orderList: 'Order list', editEntry: 'Change entry', saveChange: 'Save change', changed: 'changed', photoKept: 'The old photo stays unless you pick a new one.', cantEdit: 'This entry can no longer be changed. Ask the owner.'
   },
   hi: {
     netProfit: 'मुनाफ़ा', 
@@ -93,7 +93,7 @@ window.I18N = {
     language: 'भाषा', s_designs: 'डिज़ाइन और रेट', s_karigars: 'कारीगर', s_cats: 'खर्चे के प्रकार', s_khatas: 'खाते', s_users: 'लॉगिन (हेल्पर, मास्टर)', s_export: 'Excel डाउनलोड', s_storage: 'जगह (फ्री प्लान)', st_data: 'एंट्री का डेटा', st_files: 'फोटो + बैकअप', st_lastBackup: 'आखिरी ऑटो बैकअप', st_noBackup: 'ऑटो बैकअप हर रात 2 बजे होता है', st_warn: 'जगह लगभग भर गई है। Excel डाउनलोड करें और ऐप बनाने वाले को बताएं।',
     addUser: 'नया लॉगिन', usersHelp: 'हेल्पर और मास्टर सिर्फ अपनी डाली एंट्री देखेंगे। मालिक सब देखेगा।',
     resetPass: 'नया पासवर्ड', myPassword: 'मेरा पासवर्ड बदलें', newPassword: 'नया पासवर्ड लिखें (कम से कम 6)', disable: 'बंद करें', enable: 'चालू करें',
-    exportHelp: 'Excel में खुलने वाली फ़ाइल डाउनलोड होगी।', which: 'कौन सी एंट्री', allMonths: 'सारे महीने (सिर्फ यह नहीं)', downloadExcel: 'डाउनलोड', viewOnly: 'सिर्फ देखने के लिए। ऑर्डर मालिक ही जोड़ते और बदलते हैं।', noOrdersView: 'अभी कोई ऑर्डर नहीं।', orderList: 'ऑर्डर की लिस्ट'
+    exportHelp: 'Excel में खुलने वाली फ़ाइल डाउनलोड होगी।', which: 'कौन सी एंट्री', allMonths: 'सारे महीने (सिर्फ यह नहीं)', downloadExcel: 'डाउनलोड', viewOnly: 'सिर्फ देखने के लिए। ऑर्डर मालिक ही जोड़ते और बदलते हैं।', noOrdersView: 'अभी कोई ऑर्डर नहीं।', orderList: 'ऑर्डर की लिस्ट', editEntry: 'एंट्री बदलें', saveChange: 'बदलाव सेव करें', changed: 'बदली गई', photoKept: 'नई फोटो न चुनें तो पुरानी फोटो रहेगी।', cantEdit: 'यह एंट्री अब नहीं बदल सकती। मालिक से कहें।'
   },
   gu: {
     netProfit: 'નફો', 
@@ -140,7 +140,7 @@ window.I18N = {
     language: 'ભાષા', s_designs: 'ડિઝાઇન અને રેટ', s_karigars: 'કારીગર', s_cats: 'ખર્ચાના પ્રકાર', s_khatas: 'ખાતા', s_users: 'લૉગિન (હેલ્પર, માસ્ટર)', s_export: 'Excel ડાઉનલોડ', s_storage: 'જગ્યા (ફ્રી પ્લાન)', st_data: 'એન્ટ્રીનો ડેટા', st_files: 'ફોટો + બેકઅપ', st_lastBackup: 'છેલ્લો ઓટો બેકઅપ', st_noBackup: 'ઓટો બેકઅપ દરરોજ રાત્રે 2 વાગે થાય છે', st_warn: 'જગ્યા લગભગ ભરાઈ ગઈ છે. Excel ડાઉનલોડ કરો અને એપ બનાવનારને જણાવો.',
     addUser: 'નવું લૉગિન', usersHelp: 'હેલ્પર અને માસ્ટર ફક્ત પોતાની એન્ટ્રી જોશે. માલિક બધું જોશે.',
     resetPass: 'નવો પાસવર્ડ', myPassword: 'મારો પાસવર્ડ બદલો', newPassword: 'નવો પાસવર્ડ લખો (ઓછામાં ઓછા 6)', disable: 'બંધ કરો', enable: 'ચાલુ કરો',
-    exportHelp: 'Excel માં ખૂલે તેવી ફાઇલ ડાઉનલોડ થશે.', which: 'કઈ એન્ટ્રી', allMonths: 'બધા મહિના (ફક્ત આ નહીં)', downloadExcel: 'ડાઉનલોડ', viewOnly: 'ફક્ત જોવા માટે. ઓર્ડર માલિક જ ઉમેરે અને બદલે છે.', noOrdersView: 'હજી કોઈ ઓર્ડર નથી.', orderList: 'ઓર્ડરની યાદી'
+    exportHelp: 'Excel માં ખૂલે તેવી ફાઇલ ડાઉનલોડ થશે.', which: 'કઈ એન્ટ્રી', allMonths: 'બધા મહિના (ફક્ત આ નહીં)', downloadExcel: 'ડાઉનલોડ', viewOnly: 'ફક્ત જોવા માટે. ઓર્ડર માલિક જ ઉમેરે અને બદલે છે.', noOrdersView: 'હજી કોઈ ઓર્ડર નથી.', orderList: 'ઓર્ડરની યાદી', editEntry: 'એન્ટ્રી બદલો', saveChange: 'ફેરફાર સેવ કરો', changed: 'બદલાયેલ', photoKept: 'નવો ફોટો ન પસંદ કરો તો જૂનો ફોટો રહેશે.', cantEdit: 'આ એન્ટ્રી હવે બદલી શકાય નહીં. માલિકને કહો.'
   },
   ur: {
     netProfit: 'منافع',
@@ -187,6 +187,6 @@ window.I18N = {
     language: 'زبان', s_designs: 'ڈیزائن اور ریٹ', s_karigars: 'کاریگر', s_cats: 'خرچے کی قسمیں', s_khatas: 'کھاتے', s_users: 'لاگ ان (ہیلپر، ماسٹر)', s_export: 'Excel ڈاؤن لوڈ', s_storage: 'جگہ (فری پلان)', st_data: 'انٹری کا ڈیٹا', st_files: 'فوٹو + بیک اپ', st_lastBackup: 'آخری آٹو بیک اپ', st_noBackup: 'آٹو بیک اپ ہر رات 2 بجے ہوتا ہے', st_warn: 'جگہ تقریباً بھر گئی ہے۔ Excel ڈاؤن لوڈ کریں اور ایپ بنانے والے کو بتائیں۔',
     addUser: 'نیا لاگ ان', usersHelp: 'ہیلپر اور ماسٹر صرف اپنی انٹری دیکھیں گے۔ مالک سب دیکھے گا۔',
     resetPass: 'نیا پاس ورڈ', myPassword: 'میرا پاس ورڈ بدلیں', newPassword: 'نیا پاس ورڈ لکھیں (کم از کم 6)', disable: 'بند کریں', enable: 'چالو کریں',
-    exportHelp: 'Excel میں کھلنے والی فائل ڈاؤن لوڈ ہوگی۔', which: 'کون سی انٹری', allMonths: 'سب مہینے (صرف یہ نہیں)', downloadExcel: 'ڈاؤن لوڈ', viewOnly: 'صرف دیکھنے کے لیے۔ آرڈر مالک ہی جوڑتے اور بدلتے ہیں۔', noOrdersView: 'ابھی کوئی آرڈر نہیں۔', orderList: 'آرڈر کی فہرست'
+    exportHelp: 'Excel میں کھلنے والی فائل ڈاؤن لوڈ ہوگی۔', which: 'کون سی انٹری', allMonths: 'سب مہینے (صرف یہ نہیں)', downloadExcel: 'ڈاؤن لوڈ', viewOnly: 'صرف دیکھنے کے لیے۔ آرڈر مالک ہی جوڑتے اور بدلتے ہیں۔', noOrdersView: 'ابھی کوئی آرڈر نہیں۔', orderList: 'آرڈر کی فہرست', editEntry: 'انٹری بدلیں', saveChange: 'تبدیلی محفوظ کریں', changed: 'بدلی گئی', photoKept: 'نئی فوٹو نہ چنیں تو پرانی فوٹو رہے گی۔', cantEdit: 'یہ انٹری اب نہیں بدل سکتی۔ مالک سے کہیں۔'
   }
 };
